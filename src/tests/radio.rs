@@ -332,7 +332,7 @@ fn listen(c: &Ctx, mut next: impl FnMut() -> String) -> R {
     c.read("Best signal", format!("{} dB-Hz", best.1));
     c.read("Position found", if fix { "yes" } else { "no" });
     if !text {
-        fail!("The receiver started but reports nothing");
+        fail!("The start was accepted, but the receiver sent nothing in 40 seconds");
     }
     if best.2 == 0 {
         skip!("The receiver runs, but hears no satellite here. Try it outside");

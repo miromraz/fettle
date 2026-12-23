@@ -78,10 +78,13 @@ fn switch(on: bool) -> Result<(), String> {
 /// Switches the screen on for a test. It goes off again afterwards if it was off.
 fn wake() -> Result<sys::Guard<impl FnMut()>, Stop> {
     let was = lit();
-    if !was && (switch(true).is_err() || sys::wait(4.0, || lit().then_some(())).is_none()) {
-        skip!("The screen is off. Switch it on and run this again");
-    }
     if !was {
+        if let Err(e) = switch(true) {
+            skip!("The screen is off and the shell does not switch it on: {e}");
+        }
+        if sys::wait(4.0, || lit().then_some(())).is_none() {
+            skip!("The screen is off and stayed off, although the shell took the command. Switch it on and run this again");
+        }
         sys::sleep_ms(2000); // the shell fades it in
     }
     Ok(sys::Guard(move || if !was { let _ = switch(false); }))

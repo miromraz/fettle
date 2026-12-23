@@ -25,8 +25,8 @@ fn modes(c: &Ctx) -> R {
     if !state.contains("mem") {
         fail!("The kernel cannot sleep: {state}");
     }
-    if off() {
-        warn!("{OFF}, so the phone never sleeps by itself");
+    if let Some(why) = off() {
+        warn!("Sleep is switched off in this system ({why}), so the phone never sleeps by itself");
     }
     Ok(match (sys::chosen(&mem), mem.contains("deep")) {
         ("deep", _) => "Uses deep sleep (suspend to RAM)".into(),
@@ -35,11 +35,18 @@ fn modes(c: &Ctx) -> R {
     })
 }
 
-const OFF: &str = "Sleep is switched off in this system (suspend.target is masked)";
-
 /// Somebody decided that this system must not sleep. The tests respect that.
-fn off() -> bool {
-    sys::run(5.0, &["systemctl", "is-enabled", "suspend.target"]).out.contains("masked")
+fn off() -> Option<&'static str> {
+    if sys::run(5.0, &["systemctl", "is-enabled", "suspend.target"]).out.contains("masked") {
+        return Some("suspend.target is masked");
+    }
+    forbidden(&sys::run(5.0, &["systemd-analyze", "cat-config", "systemd/sleep.conf"]).out).then_some("AllowSuspend=no in /etc/systemd/sleep.conf.d")
+}
+
+/// Whether the settings of systemd, in the order in which it reads them, forbid sleep.
+fn forbidden(conf: &str) -> bool {
+    let last = conf.lines().filter_map(|l| l.trim().strip_prefix("AllowSuspend=")).next_back();
+    last.is_some_and(|v| ["no", "n", "false", "f", "off", "0"].contains(&v.trim().to_lowercase().as_str()))
 }
 
 const ALARM: &str = "/sys/class/rtc/rtc0/wakealarm";
@@ -52,8 +59,8 @@ struct Nap {
 
 /// One suspend through the normal path of the system, ended by the clock chip after `secs`.
 fn nap(c: &Ctx, secs: i64) -> Result<Nap, Stop> {
-    if off() {
-        skip!("{OFF}. To test it: systemctl unmask suspend.target sleep.target");
+    if let Some(why) = off() {
+        skip!("Sleep is switched off in this system ({why}). Allow it and run this again");
     }
     // Milliseconds asleep since the start: only this clock pair stops during sleep.
     let asleep = || sys::clock_ms(libc::CLOCK_BOOTTIME) - sys::clock_ms(libc::CLOCK_MONOTONIC);
@@ -205,5 +212,16 @@ fn deep(c: &Ctx) -> R {
             let awake: Vec<_> = b.keys().filter(|k| !matches!(k.as_str(), "aosd" | "cxsd" | "ddr") && b[*k] == 0).cloned().collect();
             fail!("Slept {:.0} s, but the chip never powered down{}", n.slept, if awake.is_empty() { String::new() } else { format!(". Never asleep: {}", awake.join(", ")) })
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn last_setting_counts() {
+        let f = super::forbidden;
+        assert!(f("[Sleep]\n#AllowSuspend=yes\nAllowSuspend=no\n"));
+        assert!(!f("AllowSuspend=no\n# /run/systemd/sleep.conf.d/99.conf\nAllowSuspend=yes\n"));
+        assert!(!f("#AllowSuspend=no\n") && !f(""));
     }
 }

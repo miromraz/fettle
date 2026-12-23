@@ -161,6 +161,7 @@ fn charging(c: &Ctx) -> R {
         "Charging" if pct >= 95 => Ok(format!("Charging at {w:.1} W. Slow is normal at {pct}%")),
         "Charging" if bat.abs() < 20.0 => fail!("Says it is charging, but no current flows"),
         "Charging" => Ok(format!("Charging at {w:.1} W, {:.0} mA into the battery", bat.abs())),
+        s if limit == Some(0.0) => fail!("A cable is plugged in, but the phone runs from its battery ({s}). The input is limited to 0 mA, by a program or by the driver"),
         s => fail!("A cable is plugged in, but the battery is not charging ({s})"),
     }
 }

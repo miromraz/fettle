@@ -27,9 +27,13 @@ pub struct Device {
 
 /// Input devices built into the phone. Bluetooth ones carry the name of somebody's computer.
 pub fn devices() -> Vec<Device> {
+    under(|dir| !dir.starts_with("/sys/devices/virtual"))
+}
+
+fn under(keep: impl Fn(&std::path::Path) -> bool) -> Vec<Device> {
     sys::list("/sys/class/input", "event")
         .into_iter()
-        .filter(|p| std::fs::canonicalize(p).is_ok_and(|r| !r.starts_with("/sys/devices/virtual")))
+        .filter(|p| std::fs::canonicalize(p).is_ok_and(|r| keep(&r)))
         .map(|p| Device {
             node: PathBuf::from("/dev/input").join(sys::name(&p)),
             name: sys::read(p.join("device/name")).unwrap_or_default(),
@@ -109,7 +113,8 @@ impl Events {
 pub struct Motor(File, i16);
 
 pub fn motor_device() -> Option<Device> {
-    devices().into_iter().find(|d| d.has("ff", FF_RUMBLE))
+    // Some drivers register the motor without its chip as parent, which makes it "virtual". Bluetooth gamepads sit below uhid.
+    under(|dir| !dir.to_string_lossy().contains("/uhid/")).into_iter().find(|d| d.has("ff", FF_RUMBLE))
 }
 
 impl Motor {

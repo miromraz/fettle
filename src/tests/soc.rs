@@ -576,6 +576,15 @@ fn bus(c: &Ctx) -> R {
             risen.push(name.trim_end_matches(", asked for").to_lowercase());
         }
     }
+    // The kernel asks for i32::MAX KB/s everywhere until each device that uses the connections has a working driver.
+    if rest.iter().any(|r| r.2 == "GB/s" && r.1 > 2147.0) {
+        let log = sys::Kmsg::from_boot().map(|mut k| k.drain()).unwrap_or_default();
+        let mut late: Vec<&str> = log.iter().filter(|l| l.1.contains("interconnect")).filter_map(|l| l.1.split("sync_state() pending due to ").nth(1)).map(str::trim).collect();
+        late.sort();
+        late.dedup();
+        let late = if late.is_empty() { "a device whose driver has not started".into() } else { late.join(", ") };
+        warn!("All connections are held at full speed, which costs battery. The kernel waits for {late}");
+    }
     if risen.is_empty() {
         warn!("No speed rose under load. {copied:.1} GB/s were copied");
     }
