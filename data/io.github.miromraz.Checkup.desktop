@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Checkup
+Comment=Test every part of this phone
+Exec=checkup-gtk
+Icon=io.github.miromraz.Checkup
+Categories=System;HardwareSettings;GTK;
+Keywords=hardware;test;diagnostics;camera;sensors;modem;battery;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

@@ -1,0 +1,37 @@
+[package]
+name = "checkup"
+version = "0.1.0"
+edition = "2024"
+description = "Tests every part of a phone running mainline Linux"
+license = "GPL-3.0-or-later"
+
+[lib]
+path = "src/lib.rs"
+
+# The engine and command line. Does not link GTK, so a test starts in a few milliseconds.
+[[bin]]
+name = "checkup"
+path = "src/main.rs"
+
+[[bin]]
+name = "checkup-gtk"
+path = "src/ui/main.rs"
+
+[dependencies]
+libc = "0.2"
+serde_json = { version = "1", features = ["preserve_order"] }
+glow = "0.16"
+khronos-egl = { version = "6", features = ["dynamic"] }
+gtk = { package = "gtk4", version = "0.10", features = ["v4_16"] }
+adw = { package = "libadwaita", version = "0.8", features = ["v1_6"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+
+# Fast to build, still fast enough to measure with.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
