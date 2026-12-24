@@ -174,11 +174,12 @@ impl Motion {
         let one = s.first().ok_or("there is no motion sensor")?;
         for hz in [200.0, 50.0] {
             hub.start(one, hz)?;
-            // A hub that was asleep needs a moment, and not every one delivers the high rate.
-            let t = Instant::now();
+            // A hub that was asleep needs a moment. At the high rate the Pixel 4a sends one value and stops.
+            let (t, mut n) = (Instant::now(), 0);
             while t.elapsed() < Duration::from_secs(2) {
                 sys::checkpoint();
-                if !hub.poll(&s, 100)?.is_empty() {
+                n += hub.poll(&s, 100)?.len();
+                if n >= 10 {
                     return Ok(Motion::Hub(Box::new(hub), s));
                 }
             }

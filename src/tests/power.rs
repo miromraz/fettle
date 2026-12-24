@@ -99,6 +99,9 @@ fn health(c: &Ctx) -> R {
     let p = now / new * 100.0;
     c.read("Holds now", format!("{now:.0} mAh"));
     c.read("Held when new", format!("{new:.0} mAh"));
+    if now <= 0.0 {
+        warn!("The gauge reports 0 mAh, so it does not know how much the battery still holds");
+    }
     if p < 80.0 {
         warn!("Holds {p:.0}% of what it held when new: worn");
     }

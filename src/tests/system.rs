@@ -93,6 +93,10 @@ fn blocks(c: &Ctx) -> R {
                 drivers.insert(d);
                 continue;
             }
+            // Part 0 of a SLIMbus chip (maker:product:part:instance) is its control side. The driver of the audio part uses it.
+            if sys::name(&bus) == "slimbus" && sys::name(&dev).split(':').nth(2) == Some("0") {
+                continue;
+            }
             // Class-like children (I2C adapters, SPMI buses) carry the node of a parent that is bound.
             let node = std::fs::canonicalize(dev.join("of_node")).ok();
             let real = std::fs::canonicalize(&dev).unwrap_or(dev.clone());
