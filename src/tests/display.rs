@@ -66,13 +66,14 @@ fn lit() -> bool {
 
 /// Switches the built-in screen through the shell.
 fn switch(on: bool) -> Result<(), String> {
-    // Phosh and GNOME take the call, KDE has its own tool.
-    if sys::which("kscreen-doctor") {
+    const D: &str = "org.gnome.Mutter.DisplayConfig";
+    let asked = sys::set_prop(Bus::User, D, "/org/gnome/Mutter/DisplayConfig", D, &["PowerSaveMode", "i", if on { "0" } else { "3" }]).map(drop);
+    // Phosh and GNOME take the call. KDE has its own tool, which hangs in other desktops.
+    if asked.is_err() && sys::which("kscreen-doctor") {
         let r = sys::run(8.0, &["kscreen-doctor", "--dpms", if on { "on" } else { "off" }]);
         return if r.ok { Ok(()) } else { Err(r.why()) };
     }
-    const D: &str = "org.gnome.Mutter.DisplayConfig";
-    sys::set_prop(Bus::User, D, "/org/gnome/Mutter/DisplayConfig", D, &["PowerSaveMode", "i", if on { "0" } else { "3" }]).map(drop)
+    asked
 }
 
 /// Switches the screen on for a test. It goes off again afterwards if it was off.

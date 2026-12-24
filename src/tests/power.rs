@@ -158,6 +158,8 @@ fn charging(c: &Ctx) -> R {
     // Drivers disagree on the sign of the current, so the status decides the direction.
     match status.as_str() {
         "Full" => Ok("Battery is full. Use some charge first to measure the charging speed".into()),
+        // The kernel's word for a charger that holds back on purpose, unlike "Discharging".
+        "Not charging" if pct >= 90 => Ok(format!("Battery is at {pct}% and the charger holds it there. Use some charge first to measure the charging speed")),
         "Charging" if pct >= 95 => Ok(format!("Charging at {w:.1} W. Slow is normal at {pct}%")),
         "Charging" if bat.abs() < 20.0 => fail!("Says it is charging, but no current flows"),
         "Charging" => Ok(format!("Charging at {w:.1} W, {:.0} mA into the battery", bat.abs())),

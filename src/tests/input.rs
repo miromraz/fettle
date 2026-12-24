@@ -171,8 +171,20 @@ impl Motion {
         }
         let mut hub = Hub::open()?;
         let s: Vec<_> = hub.sensors(&["accel"])?.into_iter().filter(|s| s.available).take(1).collect();
-        hub.start(s.first().ok_or("there is no motion sensor")?, 200.0)?;
-        Ok(Motion::Hub(Box::new(hub), s))
+        let one = s.first().ok_or("there is no motion sensor")?;
+        for hz in [200.0, 50.0] {
+            hub.start(one, hz)?;
+            // A hub that was asleep needs a moment, and not every one delivers the high rate.
+            let t = Instant::now();
+            while t.elapsed() < Duration::from_secs(2) {
+                sys::checkpoint();
+                if !hub.poll(&s, 100)?.is_empty() {
+                    return Ok(Motion::Hub(Box::new(hub), s));
+                }
+            }
+            hub.stop(one);
+        }
+        Err("the motion sensor gives no readings".into())
     }
     /// Shaking in m/s²: how far the readings spread around their mean, over `ms`. With the number of readings.
     fn shaking(&mut self, ms: u64) -> Result<(f64, usize), String> {

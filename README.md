@@ -19,17 +19,17 @@ A driver that loads does not count as "works".
 
 ## Phones
 
-Results of 23 December 2026, from every test that needs no person:
+Results of 23 and 24 December 2026, from every test that needs no person:
 
 | Phone | Kernel | Works | Partly | Does not | No result |
 |-|-|-|-|-|-|
-| Google Pixel 4a (sunfish) | 7.4.0-sm7150-sunfish-review6 | 59 | 8 | 5 | 6 |
+| Google Pixel 4a (sunfish) | 7.4.0-sm7150-sunfish-review8 | 62 | 10 | 2 | 10 |
 | Samsung Galaxy A52 4G (a52q) | 7.4.0-sm7125-a52q-review24s | 67 | 10 | 3 | 8 |
 | Planet Computers Gemini PDA | 7.4.0-mt6797-g26 | 47 | 10 | 4 | 5 |
 
 What does not work there:
 
-- **Pixel 4a:** programs cannot use the neural processor yet, the security chip Titan M has no driver, no vibration motor was registered, and the satellite receiver delivered nothing. The screen went off during the refresh rate test. Sleep and brightness are still to be tested. The rotator turns pictures but does not shrink them.
+- **Pixel 4a:** the desktop's sensor service was not running, so apps got no rotation or light level, although the sensors themselves answer. The second failure was a mistake in the charging test: the charger holds a full battery on purpose. That test, the three screen tests and the vibration measurement are fixed and still have to be repeated there. The satellite receiver hears satellites but found no position indoors, the neural processor answers but no model was run on it, and the encryption engine is not described for Linux. The rotator turns pictures but does not shrink them. Deep sleep needs a run without the cable.
 - **Galaxy A52:** photo compression, the rotator and scaler, and the neural processor have no driver.
 - **Gemini PDA:** the modem found no network and offers no storage for messages, the battery did not charge from a computer, and this kernel has no driver for the measuring inputs of the power chip (kernel g28 has one). Sound, vibration and sleep were left out.
 
