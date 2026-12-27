@@ -29,7 +29,7 @@ Results of 23 and 24 December 2026, from every test that needs no person:
 
 What does not work there:
 
-- **Pixel 4a:** nothing failed. The gauge reports 0 mAh for what the battery still holds, which it did not do on review8. The satellite receiver heard three satellites on review8 and none on review11, both indoors, without a position. The neural processor answers, but Checkup runs no model on it. The encryption engine is not described for Linux. The rotator turns pictures but does not shrink them. The strength of the vibration was not measured. Deep sleep needs a run without the cable.
+- **Pixel 4a:** nothing failed. The satellite receiver heard three satellites on review8 and none on review11, both indoors, without a position. The neural processor answers, but Checkup runs no model on it. The encryption engine is not described for Linux. The rotator turns pictures but does not shrink them. Deep sleep needs a run without the cable. Five tests were repeated on review16 on 27 December and pass there: hardware blocks, battery health, motion sensor, motion engine and vibration, the last after a fix in Checkup.
 - **Galaxy A52:** photo compression, the rotator and scaler, and the neural processor have no driver.
 - **Gemini PDA:** the modem found no network and offers no storage for messages, the battery did not charge from a computer, and this kernel has no driver for the measuring inputs of the power chip (kernel g28 has one). Sound, vibration and sleep were left out.
 
