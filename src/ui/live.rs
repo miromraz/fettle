@@ -99,8 +99,12 @@ pub fn page() -> adw::NavigationPage {
         }
         if let Some(b) = &battery {
             let g = |f: &str| num(b.join(f)).map(|v| v as f64 / 1e6);
-            if let (Some(v), Some(i)) = (g("voltage_now"), g("current_now")) {
-                power.push(&[v * i], &format!("{:.2} W, {}", v * i, read(b.join("status")).unwrap_or_default().to_lowercase()));
+            if let (Some(v), Some(i)) = (g("voltage_now"), g("current_now")) && v > 0.0 {
+                let watts = v * i;
+                let status = read(b.join("status")).map_or(String::new(), |s| format!(" · reports {}", s.to_lowercase()));
+                power.push(&[watts], &format!("{watts:+.2} W{status}"));
+            } else {
+                power.now.set_label("No reading");
             }
         }
     };

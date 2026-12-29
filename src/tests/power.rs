@@ -8,7 +8,7 @@ const LOGS: &[&str] = &["charger", "battery", "qcom_qg", "smb", "tcpm", "fuel", 
 pub const TESTS: &[Test] = &[
     Test::new("power.battery", "Battery gauge", 6, battery, "Reads charge, voltage, current and temperature for four seconds. Passes if all are plausible and the current moves.").part("battery").logs(LOGS),
     Test::new("power.health", "Battery condition", 1, health, "Compares what the battery holds now with what it held when new. Passes above 80%.").part("battery"),
-    Test::new("power.charging", "Charging", 12, charging, "Measures the power that flows from the charger for ten seconds. Needs a cable. Passes if the battery takes charge.").part("charger").logs(LOGS),
+    Test::new("power.charging", "Charging", 12, charging, "Checks battery current for ten seconds with a cable plugged in. Shows charger input separately when measured.").part("charger").logs(LOGS),
     Test::new("power.plug", "Plug and unplug", 40, plug, "Waits for you to unplug the cable and plug it in again. Passes if both are noticed within three seconds.").part("charger").kind(Kind::Hands).logs(LOGS),
     Test::new("power.usage", "Power use", 12, usage, "Measures what the phone draws from the battery while it does nothing. Needs the cable unplugged.").part("battery"),
     Test::new("power.port", "USB-C port", 1, port, "Reads which side of the plug is up and who gives power and data.").part("typec"),
@@ -124,6 +124,18 @@ fn contract(p: &Path) -> bool {
     sys::name(p).starts_with("tcpm-")
 }
 
+const CHARGE_SAMPLES: usize = 20;
+
+/// A voltage and the input power measured in the same sampling interval.
+fn input_sample(p: &Path) -> Option<(f64, f64)> {
+    if contract(p) {
+        return None;
+    }
+    let v = micro(p, "voltage_now").filter(|v| *v > 0.0)?;
+    let a = micro(p, "current_now")?;
+    Some((v, v * a.abs()))
+}
+
 fn charging(c: &Ctx) -> R {
     let b = battery_dir(c)?;
     if supply("USB").is_empty() && supply("Mains").is_empty() {
@@ -131,43 +143,81 @@ fn charging(c: &Ctx) -> R {
     }
     let Some(p) = online() else { skip!("No cable is plugged in") };
     c.read("Charger", format!("{}, {}", sys::name(&p), sys::chosen(&read(p.join("usb_type")).unwrap_or("unknown type".into()))));
-    let (mut watts, mut amps) = (Vec::new(), Vec::new());
+    let (mut volts, mut watts, mut ma) = (Vec::new(), Vec::new(), Vec::new());
     c.step("Measuring for ten seconds");
-    for _ in 0..20 {
-        if let (Some(v), Some(a), false) = (micro(&p, "voltage_now"), micro(&p, "current_now"), contract(&p)) {
-            watts.push(v * a.abs());
-            c.plot("From the charger, W", v * a.abs());
+    for _ in 0..CHARGE_SAMPLES {
+        if let Some((v, w)) = input_sample(&p) {
+            volts.push(v);
+            watts.push(w);
+            c.plot("From the charger, W", w);
         }
         if let Some(a) = micro(&b, "current_now") {
-            amps.push(a);
+            ma.push(a * 1e3);
             c.plot("Battery, mA", a * 1e3);
         }
         sys::sleep_ms(500);
     }
     let status = state(&b);
     let limit = micro(&p, "input_current_limit").or_else(|| micro(&p, "current_max"));
-    if !watts.is_empty() {
-        c.read("Input", format!("{:.1} V, {:.1} W", micro(&p, "voltage_now").unwrap_or(0.0), sys::mean(&watts)));
-    }
+    let input = (watts.len() == CHARGE_SAMPLES).then(|| sys::mean(&watts));
+    c.read("Charger input", match input {
+        Some(w) => format!("{:.1} V, {w:.1} W", sys::mean(&volts)),
+        None if watts.is_empty() => "Not measured".into(),
+        None => format!("Only {} of {CHARGE_SAMPLES} readings", watts.len()),
+    });
     if let Some(l) = limit {
-        c.read("Input limit", format!("{:.0} mA", l * 1e3));
+        c.read(if contract(&p) { "Contract limit" } else { "Input limit" }, format!("{:.0} mA", l * 1e3));
     }
-    let bat = sys::mean(&amps) * 1e3;
-    c.read("Into the battery", format!("{bat:.0} mA"));
-    c.read("State", status.as_str());
-    let pct = num(b.join("capacity")).unwrap_or(0);
-    // Not every charger measures what it takes in; the battery side always can be.
-    let w = if watts.is_empty() { bat.abs() / 1e3 * micro(&b, "voltage_now").unwrap_or(0.0) } else { sys::mean(&watts) };
-    // Drivers disagree on the sign of the current, so the status decides the direction.
-    match status.as_str() {
-        "Full" => Ok("Battery is full. Use some charge first to measure the charging speed".into()),
-        // The kernel's word for a charger that holds back on purpose, unlike "Discharging".
-        "Not charging" if pct >= 90 => Ok(format!("Battery is at {pct}% and the charger holds it there. Use some charge first to measure the charging speed")),
-        "Charging" if pct >= 95 => Ok(format!("Charging at {w:.1} W. Slow is normal at {pct}%")),
-        "Charging" if bat.abs() < 20.0 => fail!("Says it is charging, but no current flows"),
-        "Charging" => Ok(format!("Charging at {w:.1} W, {:.0} mA into the battery", bat.abs())),
-        s if limit == Some(0.0) => fail!("A cable is plugged in, but the phone runs from its battery ({s}). The input is limited to 0 mA, by a program or by the driver"),
-        s => fail!("A cable is plugged in, but the battery is not charging ({s})"),
+    c.read("Battery current", if ma.is_empty() { "No reading".into() } else { format!("{:.0} mA on average", sys::mean(&ma)) });
+    c.read("Reported state", status.as_str());
+    charging_result(&sys::name(&b), &status, num(b.join("capacity")), limit, input, &ma)
+}
+
+fn charging_result(gauge: &str, status: &str, pct: Option<i64>, limit: Option<f64>, input: Option<f64>, ma: &[f64]) -> R {
+    let input = input.map_or("Charger input unavailable".into(), |w| format!("{w:.1} W charger input"));
+    if ma.is_empty() {
+        skip!("{input}. No battery current reading (reported state {status})");
+    }
+    if ma.len() < CHARGE_SAMPLES {
+        skip!("{input}. Only {} of {CHARGE_SAMPLES} battery current readings available", ma.len());
+    }
+
+    // qcom_qg reports positive current into the pack, but gets status from
+    // the charger. Other gauges can use the opposite sign.
+    let bat = sys::mean(ma);
+    let known_sign = gauge == "qcom_qg";
+    let small = bat.abs() < 20.0;
+    let flow = if !known_sign {
+        format!("Battery current {bat:.0} mA (direction unknown)")
+    } else if small {
+        format!("Net battery current {bat:.0} mA")
+    } else if bat < 0.0 {
+        format!("{:.0} mA net out of the battery", -bat)
+    } else {
+        format!("{bat:.0} mA net into the battery")
+    };
+    let summary = format!("{input}. {flow}");
+    if small && status == "Full" {
+        skip!("{summary}. Reported full. Try again at a lower charge");
+    }
+    let near_full = matches!((status, pct), ("Not charging", Some(90..=100)) | ("Charging", Some(95..=100)));
+    if small && near_full && let Some(p) = pct {
+        skip!("{summary}. Reported {p}%. Try again at a lower charge");
+    }
+    if ma.iter().all(|a| *a == ma[0]) {
+        warn!("{summary}. Battery current never changed and may be stale");
+    }
+    match status {
+        "Charging" if small => warn!("{summary}. Too little net current to confirm charging"),
+        "Charging" if known_sign && bat < 0.0 => warn!("{summary} despite the reported charging state"),
+        "Charging" if known_sign => Ok(summary),
+        "Charging" => Ok(format!("{summary}. Driver reports charging")),
+        "Full" => warn!("{summary}. Driver reports full"),
+        "Not charging" if near_full => warn!("{summary}. Driver reports {status} near full"),
+        "Not charging" | "Discharging" if known_sign && !small && bat > 0.0 => warn!("{summary}. Driver reports {status}"),
+        "Not charging" | "Discharging" if limit == Some(0.0) => fail!("{summary}. Driver reports {status} and a 0 mA limit"),
+        "Not charging" | "Discharging" => fail!("{summary}. Driver reports {status}"),
+        _ => skip!("{summary}. Charging state unknown"),
     }
 }
 
@@ -326,3 +376,70 @@ fn devices(c: &Ctx) -> R {
     Ok(format!("{asleep} devices sleep, {} are awake, none is stuck", on.len()))
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Stop;
+    use std::fs;
+
+    fn alternating(a: f64, b: f64) -> [f64; CHARGE_SAMPLES] {
+        std::array::from_fn(|i| if i % 2 == 0 { a } else { b })
+    }
+
+    #[test]
+    fn charging_status_does_not_reverse_net_draw() {
+        let ma = alternating(-340.0, -350.0);
+        for pct in [None, Some(50), Some(98)] {
+            let r = charging_result("qcom_qg", "Charging", pct, Some(0.5), Some(2.5), &ma);
+            assert!(matches!(r, Err(Stop::Warn(s)) if s.contains("2.5 W charger input") && s.contains("345 mA net out of the battery")));
+        }
+        let mixed = alternating(200.0, -600.0);
+        for state in ["Charging", "Full", "Not charging"] {
+            let r = charging_result("qcom_qg", state, Some(98), None, None, &mixed);
+            assert!(matches!(r, Err(Stop::Warn(s)) if s.contains("200 mA net out of the battery")));
+        }
+        let r = charging_result("other", "Charging", None, None, Some(2.5), &ma).unwrap();
+        assert!(r.contains("-345 mA (direction unknown)") && r.contains("reports charging"));
+    }
+
+    #[test]
+    fn a_contract_or_limit_is_not_a_power_measurement() {
+        let dir = std::env::temp_dir().join(format!("checkup-input-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let _cleanup = sys::Guard(|| fs::remove_dir_all(&dir).unwrap());
+        let p = dir.join("charger");
+        fs::create_dir(&p).unwrap();
+        fs::write(p.join("voltage_now"), "9000000").unwrap();
+        fs::write(p.join("current_max"), "2000000").unwrap();
+        assert_eq!(input_sample(&p), None);
+        fs::write(p.join("current_now"), "500000").unwrap();
+        assert_eq!(input_sample(&p), Some((9.0, 4.5)));
+        let port = dir.join("tcpm-source-psy-port0");
+        fs::rename(&p, &port).unwrap();
+        assert_eq!(input_sample(&port), None);
+
+        let ma = alternating(740.0, 760.0);
+        let r = charging_result("qcom_qg", "Charging", Some(0), Some(2.0), None, &ma).unwrap();
+        assert!(r.contains("750 mA net into the battery") && !r.contains(" W"));
+    }
+
+    #[test]
+    fn missing_or_unchanged_current_does_not_confirm_charging() {
+        let check = |ma: &[f64]| charging_result("qcom_qg", "Charging", Some(98), None, Some(2.5), ma);
+        assert!(matches!(check(&[]), Err(Stop::Skip(s)) if s.contains("No battery current reading") && !s.contains("0 mA")));
+        assert!(matches!(check(&[345.0]), Err(Stop::Skip(_))));
+        assert!(matches!(check(&[345.0; CHARGE_SAMPLES]), Err(Stop::Warn(s)) if s.contains("may be stale")));
+        assert!(matches!(check(&alternating(100.0, -100.0)), Err(Stop::Skip(s)) if s.contains("98%")));
+    }
+
+    #[test]
+    fn low_net_current_does_not_prove_a_full_battery_or_a_fault() {
+        let ma = alternating(80.0, -70.0);
+        let check = |state, pct| charging_result("qcom_qg", state, pct, None, None, &ma);
+        assert!(matches!(check("Charging", Some(50)), Err(Stop::Warn(s)) if s.contains("5 mA")));
+        assert!(matches!(check("Full", None), Err(Stop::Skip(_))));
+        assert!(matches!(check("Not charging", Some(90)), Err(Stop::Skip(_))));
+        assert!(matches!(check("Not charging", Some(50)), Err(Stop::Fail(_))));
+        assert!(matches!(check("Unknown", None), Err(Stop::Skip(_))));
+    }
+}
