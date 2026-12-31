@@ -1,12 +1,17 @@
-# Checkup
+# Fettle
 
-Checkup finds out what works on a phone that runs mainline Linux. It uses each part for real and measures it: it plays a tone and listens for it with the microphone, lights the torch and looks for it with the camera, compares pictures from the video engine with the originals, and lets the graphics chip calculate against the processor.
+Is your Linux phone in fine fettle? Fettle finds out what works on a phone that runs mainline Linux. Most tests use the part for real and measure it: Fettle plays a tone and listens for it with the microphone, lights the torch and looks for it with the camera, compares pictures from the video engine with the originals, and lets the graphics chip calculate against the processor.
 
-    checkup run gpu                 # one group, about 35 seconds
-    checkup run --quiet-only        # no sound, light, vibration or sleep
-    checkup report > phone.md       # the latest results as Markdown
+    sudo fettle run gpu           # one group, 18 seconds on a Pixel 4a
+    fettle run --quiet-only       # no sound, light, vibration or sleep
+    fettle report > phone.md      # the latest results as Markdown
 
-The app `checkup-gtk` shows the same tests for a touch screen. `checkup list` names all of them.
+A Pixel 4a answers, among others:
+
+    works  gpu.draw             FD618 drew 5 screens without a wrong pixel
+    works  gpu.steps            All 7 clocks work: 3.9× the clock gives 3.5× the speed
+
+The app `fettle-gtk` shows the same tests for a touch screen. `fettle list` names all of them.
 
 | Result | Meaning |
 |-|-|
@@ -15,25 +20,27 @@ The app `checkup-gtk` shows the same tests for a touch screen. `checkup list` na
 | does not work | The phone has this part and it gave no usable result |
 | no result | Nothing to judge: no SIM card, no cable, a missing tool |
 
-A driver that loads does not count as "works".
+Most tests need a measured result to say "works". A few only check that Linux has a driver or offers the function: the watchdog, the secure world, encryption hardware and the list of video engines.
+
+On the console the last two appear as `FAILED` and `skip`. In the report, "no result" is "Not tested", and a test you have not started is "Not run".
 
 ## Phones
 
-Results of 23 and 24 December 2026, from every test that needs no person:
-
-| Phone | Kernel | Works | Partly | Does not | No result |
-|-|-|-|-|-|-|
-| Google Pixel 4a (sunfish) | 7.4.0-sm7150-sunfish-review11 | 65 | 11 | 0 | 8 |
-| Samsung Galaxy A52 4G (a52q) | 7.4.0-sm7125-a52q-review24s | 67 | 10 | 3 | 8 |
-| Planet Computers Gemini PDA | 7.4.0-mt6797-g26 | 47 | 10 | 4 | 5 |
+| Phone | Kernel | Date | Works | Partly | Does not | No result |
+|-|-|-|-|-|-|-|
+| Google Pixel 4a (sunfish) | 7.4.0-sm7150-sunfish-review17 | 29 December 2026 | 70 | 9 | 6 | 2 |
+| Samsung Galaxy A52 4G (a52q) | 7.4.0-sm7125-a52q-review24s | 23 December 2026 | 67 | 10 | 3 | 8 |
+| Planet Computers Gemini PDA | 7.4.0-mt6797-g26 | 23 December 2026 | 47 | 10 | 4 | 5 |
 
 What does not work there:
 
-- **Pixel 4a:** nothing failed. The satellite receiver heard three satellites on review8 and none on review11, both indoors, without a position. The neural processor answers, but Checkup runs no model on it. The encryption engine is not described for Linux. The rotator turns pictures but does not shrink them. Deep sleep needs a run without the cable. Five tests were repeated on review16 on 27 December and pass there: hardware blocks, battery health, motion sensor, motion engine and vibration, the last after a fix in Checkup.
-- **Galaxy A52:** photo compression, the rotator and scaler, and the neural processor have no driver.
-- **Gemini PDA:** the modem found no network and offers no storage for messages, the battery did not charge from a computer, and this kernel has no driver for the measuring inputs of the power chip (kernel g28 has one). Sound, vibration and sleep were left out.
+- **Pixel 4a:** mobile network, data and text messages are untested, because no SIM card was inserted. In the run of 29 December ModemManager saw no modem, which caused five of the six failures. On 1 January 2027, on kernel loom17, the modem answered. The sixth failure was satellite reception, where Fettle had not asked for administrator rights. With that fixed, it found a position with four satellites.
 
-Keys, touch, the headphone socket, NFC cards, fingerprints and power use without a cable need a person. They have not been run on any of the three yet.
+  Partly working: the rotator turns pictures but does not shrink them, no driver acts on the power profiles, and the compass read 293 µT, where the Earth has 25 to 65. In deep sleep the memory rested, but the main supply stayed on. The kernel log held 41 errors. The fingerprint reader is there, but no finger was read. The compute and neural processors answer, but Fettle runs nothing on them. The encryption engine is not described for Linux.
+- **Galaxy A52:** photo compression, the rotator and scaler, and the neural processor have no driver. Satellite reception heard five satellites but found no position in 40 seconds. The clock chip does not know the date and counts from 1970. The compass read 136 µT. No SIM card was inserted.
+- **Gemini PDA:** the modem found no network and offers no storage for messages, the battery did not charge from a computer, and this kernel has no driver for the measuring inputs of the power chip (kernel g28 has one). Satellite reception has a driver, but no service that works out a position. The photo engine did not open a 12-megapixel photo. Apps get no rotation. Sound, vibration, brightness, switching the screen off and sleep were left out.
+
+The Pixel row includes the touch screen and the keys, which need a person. Not tested on any of the three: the headphone socket, NFC cards, fingerprints, a call, the proximity sensor, unplugging the cable, USB accessories, power use without a cable, and the checks by eye and ear. The keyboard and lid of the Gemini are also untested.
 
 On other phones the app still runs. It then cannot tell a missing driver from a part that was never fitted, and says so.
 
@@ -47,27 +54,32 @@ The app knows what each chip can do and at which clocks it is rated, so it also 
 | Snapdragon 730G (SM7150) | Pixel 4a | 39 | DMA engine, face detection |
 | Helio X20 series (MT6797) | Gemini PDA | 34 | picture interpolation, camera finishing, Bluetooth voice, sensor processor, command engine |
 
-Every other function has a test that uses it. The two Snapdragons differ in clocks and face detection; the A52 and the Pixel also have different cameras, sound and charging parts, which come from the list of the phone. The Helio has no Vulkan driver and no compute or neural processor, records only H.264, and offers no idle state below a plain pause.
+Most other functions have a test that uses them. The compute and neural processors are only checked for access, and the watchdog, secure world and encryption engine only for a driver. The two Snapdragons differ in clocks and face detection; the A52 and the Pixel also have different cameras, sound and charging parts, which come from the list of the phone. The Helio has no Vulkan driver and no compute or neural processor, records only H.264, and offers no idle state below a plain pause.
 
 Some things no app can check: whether calls sound right to the other side, the camera's picture quality, water damage, and firmware that the maker locks, such as payment.
 
 ## Before you run everything
 
-- The full run plays short tones, vibrates, lights the torch, turns the screen off and puts the phone to sleep.
-- Twelve tests always need administrator rights, among them sleep, clock steps, NFC and crash records. Others need them only where your user may not open the device. The app asks for the password; on a console, run `checkup` as root.
+- The full run plays short tones, vibrates, lights the torch, turns the screen off and puts the phone to sleep seven times for about 20 seconds each. On the Pixel 4a it takes four to seven minutes. Deep sleep and power use need the cable unplugged.
+- Ten or eleven tests, depending on the phone, always need administrator rights, among them sleep, clock steps, NFC and crash records. Others need them only where your user may not open the device. The app asks for the password; on a console, run `fettle` as root.
 - A broken driver can freeze the phone. After the restart, the app names the test that was running.
 - Tests put brightness, volume and clock limits back, also when you stop them.
 
-Results stay on the phone in `~/.local/share/checkup`. They are kept per kernel, so a test that worked on an earlier kernel is marked when it fails on a new one. Reports leave out network names, phone numbers, serial numbers and positions.
+Results stay on the phone in `~/.local/share/fettle`. They are kept per kernel, so a test that worked on an earlier kernel is marked when it fails on a new one. Reports leave out network names, phone numbers, serial numbers and positions.
 
 ## Build
 
-`./build.sh phone` builds arm64 programs into `out/` in a container on another machine (`CHECKUP_BUILD_HOST`, needs Docker and the image from [tools/Dockerfile](tools/Dockerfile) with the name `checkup-build`). Copy the folder to the phone and run `sudo ./install.sh`. `sudo ./install.sh --remove` takes it off again.
+`./build.sh` builds in a container on another machine, which needs Docker and rsync. Prepare it once:
 
-The programs need glibc 2.39, GTK 4.16 and libadwaita 1.6 or newer. Some tests use the GStreamer library with its base and good plugins, `cam` (libcamera-tools), `pactl`, `pw-cat`, `iw`, `mmcli`, `nmcli`, `bluetoothctl` or `fprintd-verify`. If one is missing, the test says which.
+    export FETTLE_BUILD_HOST=name        # its SSH name
+    ssh "$FETTLE_BUILD_HOST" docker build -t fettle-build - < tools/Dockerfile
+
+`./build.sh phone` then puts arm64 programs into `out/`. Copy the whole source folder to the phone and run `sudo ./install.sh` there. `sudo ./install.sh --remove` takes Fettle off again.
+
+The programs need GTK 4.16 and libadwaita 1.6 or newer, and Rust 1.85 to build. Some tests use the GStreamer library with its base and good plugins, `cam` (libcamera-tools), `pactl`, `pw-cat`, `iw`, `mmcli`, `nmcli`, `bluetoothctl` or `fprintd-verify`. If one is missing, the test says which.
 
 `./build.sh check` runs the lints and unit tests.
 
 ## Licence and origin
 
-GPL-3.0-or-later. The code was written with an AI assistant.
+GPL-3.0-or-later. The code was written with an AI assistant and tested on the three phones above.

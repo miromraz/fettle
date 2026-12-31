@@ -1,5 +1,5 @@
 //! One widget that draws with a closure, and the shapes shared by all pages.
-use checkup::Status;
+use fettle::Status;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gdk, glib, graphene, gsk};
@@ -17,7 +17,7 @@ mod imp {
     }
     #[glib::object_subclass]
     impl ObjectSubclass for Canvas {
-        const NAME: &'static str = "CheckupCanvas";
+        const NAME: &'static str = "FettleCanvas";
         type Type = super::Canvas;
         type ParentType = gtk::Widget;
         fn class_init(c: &mut Self::Class) {

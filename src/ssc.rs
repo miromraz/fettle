@@ -119,7 +119,7 @@ fn numbers(b: &[u8]) -> Vec<f32> {
     for f in fields(b) {
         match f {
             (1, Val::F32(x)) => v.push(x),
-            (1, Val::Bytes(p)) => v.extend(p.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c))),
+            (1, Val::Bytes(p)) => v.extend(crate::sys::groups(p).map(|c| f32::from_le_bytes(*c))),
             (1 | 2, Val::Int(x)) if v.len() < 2 => v.push(x as f32),
             _ => {}
         }

@@ -12,7 +12,7 @@ pub const TESTS: &[Test] = &[
     Test::new("radio.bluetooth", "Bluetooth", 14, bluetooth, "Switches the radio on and looks for devices for ten seconds. Passes if it hears at least one.").part("bluetooth").logs(&["bluetooth", "hci"]),
     Test::new("radio.nfc", "NFC reader", 4, nfc, "Switches the NFC field on and off. Passes if the chip follows.").part("nfc").root().logs(&["nfc"]),
     Test::new("radio.tag", "NFC tag", 30, tag, "Waits for you to hold a bank card, pass or tag to the back. Passes when it is noticed. Nothing is read from it.").part("nfc").root().kind(Kind::Hands),
-    Test::new("radio.gps", "Satellite reception", 45, gps, "Starts the receiver and counts satellites. Works best near a window or outside. Your position is not shown or stored.").part("gnss").needs(&["/dev/gnss"]),
+    Test::new("radio.gps", "Satellite reception", 45, gps, "Starts the receiver and counts satellites. Works best near a window or outside. Your position is not shown or stored.").part("gnss").needs(&["/dev/gnss", "/run/gps-share.sock"]),
     Test::new("radio.fm", "FM radio", 25, fm, "Tunes through the whole band and measures the signal. Passes if at least one station is found. The cable of plugged-in headphones is the antenna. Nothing is played.").part("fm").needs(&["/dev/radio"]).logs(&["fm", "wmt"]),
 ];
 

@@ -1,6 +1,6 @@
-//! Checkup engine: the list of tests, how one runs, and where results are kept.
+//! Fettle engine: the list of tests, how one runs, and where results are kept.
 //!
-//! Every test runs in its own process (`checkup exec <id>`). A driver that hangs or a library that
+//! Every test runs in its own process (`fettle exec <id>`). A driver that hangs or a library that
 //! crashes takes down that process only, and the caller still gets a result.
 pub mod device;
 pub mod gpu;
@@ -248,7 +248,7 @@ impl Ctx {
     }
 }
 
-/// Body of `checkup exec <id>`: run the test here and print its events.
+/// Body of `fettle exec <id>`: run the test here and print its events.
 pub fn exec(test: &'static Test) {
     if sys::is_root() {
         device::session(); // looked up once, and a cancel must not end that halfway
@@ -299,9 +299,9 @@ impl Cancel {
 pub(crate) fn engine() -> String {
     std::env::current_exe()
         .ok()
-        .map(|p| p.with_file_name("checkup"))
+        .map(|p| p.with_file_name("fettle"))
         .filter(|p| p.exists())
-        .map_or("checkup".into(), |p| p.to_string_lossy().into_owned())
+        .map_or("fettle".into(), |p| p.to_string_lossy().into_owned())
 }
 
 /// Run one test in a child process, pass its events on, store and return the result.

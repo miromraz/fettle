@@ -15,7 +15,7 @@ pub fn dir() -> PathBuf {
         let home = sys::is_root().then(device::session).flatten().map(|s| s.home.clone().into());
         PathBuf::from(home.or(std::env::var_os("HOME")).unwrap_or("/tmp".into())).join(".local/share")
     });
-    base.join("checkup")
+    base.join("fettle")
 }
 
 /// Do file work as the owner of the home folder: root must not follow links that this user made.
@@ -87,9 +87,8 @@ fn record(v: &Value) -> Option<Record> {
 impl Results {
     pub fn load() -> Results {
         let mut r = Results(text("results.json").and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default());
-        if let Some(note) = text("running").and_then(|t| serde_json::from_str::<Value>(&t).ok())
-            && note["boot"].as_str() != Some(&sys::boot_id())
-        {
+        let note = text("running").and_then(|t| serde_json::from_str::<Value>(&t).ok());
+        if let Some(note) = note.filter(|n| n["boot"].as_str() != Some(&sys::boot_id())) {
             if let (Some(id), Some(kernel)) = (note["id"].as_str(), note["kernel"].as_str()) {
                 let o = Outcome { status: Status::Fail, summary: "The phone crashed or restarted during this test".into(), kernel: vec![] };
                 r.put(kernel, id, &o, &[], 0);
@@ -137,7 +136,7 @@ pub fn save(id: &str, o: &Outcome, readings: &[(String, String)], ms: i64) {
     let mut r = Results(text("results.json").and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default());
     r.put(&sys::kernel(), id, o, readings, ms);
     if let Err(e) = r.flush() {
-        eprintln!("checkup: could not save the result: {e}");
+        eprintln!("fettle: could not save the result: {e}");
     }
 }
 

@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Checkup
+Name=Fettle
 Comment=Test every part of this phone
-Exec=checkup-gtk
-Icon=io.github.miromraz.Checkup
+Exec=fettle-gtk
+Icon=io.github.miromraz.Fettle
 Categories=System;HardwareSettings;GTK;
 Keywords=hardware;test;diagnostics;camera;sensors;modem;battery;
 StartupNotify=true

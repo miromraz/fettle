@@ -139,7 +139,7 @@ fn lid(c: &Ctx) -> R {
     c.read("Driver", d.name.as_str());
     let e = d.open()?;
     // Or the phone goes to sleep in the middle of the test.
-    let _awake = sys::spawn(&["systemd-inhibit", "--what=handle-lid-switch", "--who=Checkup", "--why=Lid test", "sleep", "60"], Stdio::null(), Stdio::null(), Stdio::null());
+    let _awake = sys::spawn(&["systemd-inhibit", "--what=handle-lid-switch", "--who=Fettle", "--why=Lid test", "sleep", "60"], Stdio::null(), Stdio::null(), Stdio::null());
     if e.switch(SW_LID) {
         c.step("Open the lid");
         if sys::wait(15.0, || (!e.switch(SW_LID)).then_some(())).is_none() {

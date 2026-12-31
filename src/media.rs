@@ -11,7 +11,7 @@ pub fn nv12(w: u32, h: u32) -> usize {
     (w * h * 3 / 2) as usize
 }
 
-/// A running `checkup pipe <pipeline>`, connected through its stdin or stdout.
+/// A running `fettle pipe <pipeline>`, connected through its stdin or stdout.
 pub struct Pipe {
     proc: Proc,
     pub out: ChildStdout,
@@ -30,7 +30,7 @@ impl Pipe {
     }
     fn launch(pipeline: &str, input: bool) -> Result<(Pipe, Option<ChildStdin>), String> {
         let stdin = if input { Stdio::piped() } else { Stdio::null() };
-        let mut proc = sys::spawn(&[&crate::engine(), "pipe", pipeline], stdin, Stdio::piped(), Stdio::piped()).map_err(|e| format!("checkup: {e}"))?;
+        let mut proc = sys::spawn(&[&crate::engine(), "pipe", pipeline], stdin, Stdio::piped(), Stdio::piped()).map_err(|e| format!("fettle: {e}"))?;
         let out = proc.0.stdout.take().unwrap();
         let err = proc.0.stderr.take().unwrap();
         let stdin = proc.0.stdin.take();
@@ -72,7 +72,7 @@ impl Pipe {
         let text = self.stop();
         let mut n = text.lines().find_map(|l| l.strip_prefix("COUNT "))?.split(' ').map_while(|v| v.parse::<f64>().ok());
         let (pictures, ms) = (n.next()?, n.next()?);
-        (ms > 0.0).then(|| (pictures - 1.0) * 1000.0 / ms)
+        (ms > 0.0).then_some((pictures - 1.0) * 1000.0 / ms)
     }
 }
 
@@ -109,8 +109,8 @@ pub fn pattern(w: u32, h: u32, n: u32) -> Frame {
         }
     }
     for (y, row) in chroma.chunks_exact_mut(wu).enumerate() {
-        for (x, p) in row.as_chunks_mut::<2>().0.iter_mut().enumerate() {
-            *p = [(64 + (x * 2 * 128 / wu)) as u8, (64 + (y * 2 + n as usize * 6) % 128) as u8];
+        for (x, p) in row.chunks_exact_mut(2).enumerate() {
+            p.copy_from_slice(&[(64 + (x * 2 * 128 / wu)) as u8, (64 + (y * 2 + n as usize * 6) % 128) as u8]);
         }
     }
     f

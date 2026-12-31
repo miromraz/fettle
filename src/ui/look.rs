@@ -3,8 +3,8 @@ use crate::canvas::{Canvas, rect, rgb};
 use crate::test::judge_bar;
 use crate::{app, on_main};
 use adw::prelude::*;
-use checkup::tests::{audio, camera};
-use checkup::{Status, Test, media};
+use fettle::tests::{audio, camera};
+use fettle::{Status, Test, media};
 use gtk::{gdk, gio, glib, graphene, gsk};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -121,7 +121,7 @@ fn touch(t: &'static Test) -> adw::NavigationPage {
     // How often the panel itself reports, straight from the driver.
     let (rate, open) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicBool::new(true)));
     std::thread::spawn(glib::clone!(#[strong] rate, #[strong] open, move || {
-        let Some(mut e) = checkup::input::touchscreen().and_then(|d| d.open().ok()) else { return };
+        let Some(mut e) = fettle::input::touchscreen().and_then(|d| d.open().ok()) else { return };
         let (mut n, mut since) = (0usize, Instant::now());
         while open.load(Ordering::Relaxed) {
             n += e.read().iter().filter(|e| e.kind == 0).count();

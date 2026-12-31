@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN" "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
 <policyconfig>
-  <action id="io.github.miromraz.Checkup.exec">
+  <action id="io.github.miromraz.Fettle.exec">
     <description>Run a hardware test as administrator</description>
-    <message>Checkup needs your password for the sleep and clock speed tests</message>
-    <icon_name>io.github.miromraz.Checkup</icon_name>
+    <message>Fettle needs your password for the sleep and clock speed tests</message>
+    <icon_name>io.github.miromraz.Fettle</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">@BINDIR@/checkup</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">@BINDIR@/fettle</annotate>
   </action>
 </policyconfig>

@@ -1,8 +1,8 @@
 //! Values of the running phone, twice a second, and the motion sensors as they come.
 use crate::canvas::{Canvas, Series, draw_chart};
 use adw::prelude::*;
-use checkup::ssc::Hub;
-use checkup::sys::{self, num, read};
+use fettle::ssc::Hub;
+use fettle::sys::{self, num, read};
 use gtk::glib;
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -94,12 +94,12 @@ pub fn page() -> adw::NavigationPage {
         if let Some(f) = gpu_dir.as_ref().and_then(|d| num(d.join("cur_freq"))).map(|f| f as f64 / 1e6) {
             gpu.push(&[f], &format!("{f:.0} MHz"));
         }
-        if let Some((n, t)) = checkup::tests::soc::zones().into_iter().filter_map(|z| Some((z.0, z.1?))).max_by(|a, b| a.1.total_cmp(&b.1)) {
+        if let Some((n, t)) = fettle::tests::soc::zones().into_iter().filter_map(|z| Some((z.0, z.1?))).max_by(|a, b| a.1.total_cmp(&b.1)) {
             heat.push(&[t], &format!("{t:.0} °C, {}", n.trim_end_matches("-thermal")));
         }
         if let Some(b) = &battery {
             let g = |f: &str| num(b.join(f)).map(|v| v as f64 / 1e6);
-            if let (Some(v), Some(i)) = (g("voltage_now"), g("current_now")) && v > 0.0 {
+            if let (Some(v), Some(i)) = (g("voltage_now").filter(|v| *v > 0.0), g("current_now")) {
                 let watts = v * i;
                 let status = read(b.join("status")).map_or(String::new(), |s| format!(" · reports {}", s.to_lowercase()));
                 power.push(&[watts], &format!("{watts:+.2} W{status}"));
@@ -161,7 +161,7 @@ pub fn page() -> adw::NavigationPage {
         }
         sensors();
         n += 1;
-        if n.is_multiple_of(10) {
+        if n % 10 == 0 {
             tick();
         }
         glib::ControlFlow::Continue

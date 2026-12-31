@@ -398,8 +398,8 @@ fn packed(dx: i32, dy: i32) -> Vec<u8> {
 /// (valid, correct) of the measured vectors: three 16-bit numbers each, x and y in 1/16 pixel and a mark.
 fn vectors(out: &[u8], (dx, dy): (i32, i32)) -> (usize, usize) {
     let n = |b: &[u8], i: usize| i16::from_le_bytes([b[i], b[i + 1]]) as i32;
-    let valid: Vec<_> = out.as_chunks::<6>().0.iter().take(30 * 34).filter(|v| u16::from_le_bytes([v[4], v[5]]) > 1).collect();
-    let right = valid.iter().filter(|v| (n(&v[..], 0) - dx * 16).abs() <= 8 && (n(&v[..], 2) - dy * 16).abs() <= 8).count();
+    let valid: Vec<_> = out.chunks_exact(6).take(30 * 34).filter(|v| u16::from_le_bytes([v[4], v[5]]) > 1).collect();
+    let right = valid.iter().filter(|v| (n(v, 0) - dx * 16).abs() <= 8 && (n(v, 2) - dy * 16).abs() <= 8).count();
     (valid.len(), right)
 }
 

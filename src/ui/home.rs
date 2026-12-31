@@ -2,7 +2,7 @@
 use crate::canvas::{Canvas, Cell, draw_cell};
 use crate::{App, Change, app, automatic, minutes};
 use adw::prelude::*;
-use checkup::{Event, GROUPS, Kind, Status, Test, all, device, sys};
+use fettle::{Event, GROUPS, Kind, Status, Test, all, device, sys};
 use gtk::{gio, glib};
 use std::rc::Rc;
 
@@ -201,7 +201,7 @@ pub fn page(a: &Rc<App>) -> adw::NavigationPage {
         Change::Report(_, Event::Step(s)) => steps.set_label(s),
         _ => {}
     });
-    adw::NavigationPage::builder().title("Checkup").tag("home").child(&view).build()
+    adw::NavigationPage::builder().title("Fettle").tag("home").child(&view).build()
 }
 
 /// The tests of one group with their results.

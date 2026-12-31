@@ -1,4 +1,4 @@
-//! Runs GStreamer pipelines: `checkup pipe <line>`. The library is opened at run time, because
+//! Runs GStreamer pipelines: `fettle pipe <line>`. The library is opened at run time, because
 //! many phones have it and its plugins, but not the `gst-launch-1.0` tool.
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::ptr::null_mut;

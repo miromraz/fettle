@@ -1,9 +1,9 @@
-//! The real path of a video test, with software decoders: clip, `checkup pipe`, comparison.
-use checkup::media;
+//! The real path of a video test, with software decoders: clip, `fettle pipe`, comparison.
+use fettle::media;
 use std::process::Command;
 
 fn pipe(line: &str) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_checkup")).args(["pipe", line]).env_remove("PKEXEC_UID").output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_fettle")).args(["pipe", line]).env_remove("PKEXEC_UID").output().unwrap()
 }
 
 #[test]

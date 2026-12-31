@@ -201,7 +201,7 @@ fn charging_result(gauge: &str, status: &str, pct: Option<i64>, limit: Option<f6
         skip!("{summary}. Reported full. Try again at a lower charge");
     }
     let near_full = matches!((status, pct), ("Not charging", Some(90..=100)) | ("Charging", Some(95..=100)));
-    if small && near_full && let Some(p) = pct {
+    if let (true, true, Some(p)) = (small, near_full, pct) {
         skip!("{summary}. Reported {p}%. Try again at a lower charge");
     }
     if ma.iter().all(|a| *a == ma[0]) {
@@ -404,7 +404,7 @@ mod tests {
 
     #[test]
     fn a_contract_or_limit_is_not_a_power_measurement() {
-        let dir = std::env::temp_dir().join(format!("checkup-input-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("fettle-input-{}", std::process::id()));
         fs::create_dir(&dir).unwrap();
         let _cleanup = sys::Guard(|| fs::remove_dir_all(&dir).unwrap());
         let p = dir.join("charger");

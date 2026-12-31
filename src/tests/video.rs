@@ -51,7 +51,7 @@ fn engines(c: &Ctx) -> R {
 }
 
 fn temp(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("checkup-{}-{name}", std::process::id()))
+    std::env::temp_dir().join(format!("fettle-{}-{name}", std::process::id()))
 }
 
 const RAW: &str = "rawvideoparse format=nv12 framerate=30/1";
@@ -169,11 +169,13 @@ fn jpeg(c: &Ctx) -> R {
     let (photo, ms) = take(big)?;
     let db = open("processor", "jpegdec", &photo, big)?;
     let both = gst::has("v4l2jpegdec")?;
-    if both && let Err(Stop::Fail(e)) = open("photo engine", "v4l2jpegdec", &photo, big) {
-        // GStreamer hands a file above 256 KB over in pieces, which some drivers do not put together.
-        let (photo, _) = take(small)?;
-        open("photo engine", "v4l2jpegdec", &photo, small)?;
-        warn!("Compresses 12 megapixels correctly. The photo engine opens a photo of 2 megapixels, but not that one: {e}");
+    if both {
+        if let Err(Stop::Fail(e)) = open("photo engine", "v4l2jpegdec", &photo, big) {
+            // GStreamer hands a file above 256 KB over in pieces, which some drivers do not put together.
+            let (photo, _) = take(small)?;
+            open("photo engine", "v4l2jpegdec", &photo, small)?;
+            warn!("Compresses 12 megapixels correctly. The photo engine opens a photo of 2 megapixels, but not that one: {e}");
+        }
     }
     if ms > 5000 {
         warn!("Works, but took {:.1} s", ms as f64 / 1000.0);

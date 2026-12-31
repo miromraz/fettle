@@ -171,13 +171,13 @@ fn loopback(c: &Ctx, kind: &str, inp: &str, parts: &[(bool, bool)], secs: f64) -
         fail!("The speaker takes no data");
     }
     let v = reader.join().unwrap();
-    let ch = |i: usize| v.as_chunks::<4>().0.iter().map(|f| i16::from_le_bytes([f[i], f[i + 1]]) as f64 / 32768.0).collect::<Vec<_>>();
+    let ch = |i: usize| v.chunks_exact(4).map(|f| i16::from_le_bytes([f[i], f[i + 1]]) as f64 / 32768.0).collect::<Vec<_>>();
     Ok(vec![ch(0), ch(2)])
 }
 
 /// Loudness of the tone over time, in steps of a tenth of a second.
 fn curve(x: &[f64]) -> Vec<f64> {
-    x.as_chunks::<4800>().0.iter().map(|w| stands_out(w)).collect()
+    x.chunks_exact(4800).map(stands_out).collect()
 }
 
 /// Longest stretch in which the tone stands out by 10 dB, starting at `from`. (start, length)
@@ -419,7 +419,7 @@ mod tests {
     use super::*;
     fn mono(b: &[u8], left: bool) -> Vec<f64> {
         let o = if left { 0 } else { 2 };
-        b.as_chunks::<4>().0.iter().map(|f| i16::from_le_bytes([f[o], f[o + 1]]) as f64 / 32768.0).collect()
+        b.chunks_exact(4).map(|f| i16::from_le_bytes([f[o], f[o + 1]]) as f64 / 32768.0).collect()
     }
     #[test]
     fn microphones_in_profiles() {

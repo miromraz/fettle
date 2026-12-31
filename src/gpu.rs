@@ -133,7 +133,7 @@ impl Gpu {
             self.gl.read_pixels(0, 0, W as i32, H as i32, glow::RGBA, glow::UNSIGNED_BYTE, glow::PixelPackData::Slice(Some(&mut px)));
         }
         check(&self.gl)?;
-        Ok(px.as_chunks::<4>().0.iter().enumerate().filter(|(i, c)| u32::from_le_bytes(**c) != mix32(*i as u32, ROUNDS)).count())
+        Ok(crate::sys::groups(&px).enumerate().filter(|(i, c)| u32::from_le_bytes(**c) != mix32(*i as u32, ROUNDS)).count())
     }
 
     /// Hash a million numbers in a compute shader. (wrong results, millions of rounds per second)
@@ -168,7 +168,7 @@ impl Gpu {
             gl.unmap_buffer(glow::SHADER_STORAGE_BUFFER);
         }
         check(gl)?;
-        let wrong = out.as_chunks::<4>().0.iter().enumerate().filter(|(i, c)| u32::from_le_bytes(**c) != mix32(*i as u32, ROUNDS)).count();
+        let wrong = crate::sys::groups(&out).enumerate().filter(|(i, c)| u32::from_le_bytes(**c) != mix32(*i as u32, ROUNDS)).count();
         Ok((wrong, N as f64 * ROUNDS as f64 / secs / 1e6))
     }
 

@@ -44,11 +44,11 @@ fn disk(c: &Ctx) -> R {
     // Numbers that a compressing file system cannot shrink.
     let mut x = 0x9e37_79b9_7f4a_7c15u64;
     let mut block = vec![Page([0; 4096]); 1024];
-    for w in block.iter_mut().flat_map(|p| p.0.as_chunks_mut::<8>().0) {
+    for w in block.iter_mut().flat_map(|p| p.0.chunks_exact_mut(8)) {
         x ^= x << 13;
         x ^= x >> 7;
         x ^= x << 17;
-        *w = x.to_le_bytes();
+        w.copy_from_slice(&x.to_le_bytes());
     }
     let bytes = |b: &mut Vec<Page>| unsafe { std::slice::from_raw_parts_mut(b.as_mut_ptr().cast::<u8>(), b.len() * 4096) };
     c.step("Writing");

@@ -1,5 +1,5 @@
 //! In a file of its own: a cancel is for the whole process.
-use checkup::sys;
+use fettle::sys;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 #[test]

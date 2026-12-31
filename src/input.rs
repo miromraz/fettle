@@ -81,7 +81,7 @@ impl Events {
         let mut buf = [0u8; 24 * 64];
         let mut v = Vec::new();
         while let Ok(n) = self.0.read(&mut buf) {
-            for e in buf[..n].as_chunks::<24>().0 {
+            for e in buf[..n].chunks_exact(24) {
                 v.push(Event {
                     kind: u16::from_ne_bytes([e[16], e[17]]),
                     code: u16::from_ne_bytes([e[18], e[19]]),

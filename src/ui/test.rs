@@ -2,7 +2,7 @@
 use crate::canvas::{Canvas, Cell, Series, colour, draw_cell, draw_chart};
 use crate::{App, Change, app, look};
 use adw::prelude::*;
-use checkup::{Event, Kind, Status, Test};
+use fettle::{Event, Kind, Status, Test};
 use gtk::glib;
 use std::cell::RefCell;
 use std::rc::Rc;

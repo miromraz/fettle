@@ -1,15 +1,15 @@
-//! Command line of Checkup. The app runs the same tests through `checkup exec`.
-use checkup::{Cancel, Event, GROUPS, Kind, Status, all, exec, find, run, store};
+//! Command line of Fettle. The app runs the same tests through `fettle exec`.
+use fettle::{Cancel, Event, GROUPS, Kind, Status, all, exec, find, run, store};
 use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
 
 const HELP: &str = "\
-Checkup tests every part of a phone running mainline Linux.
+Fettle tests every part of a phone running mainline Linux.
 
-  checkup list              all tests
-  checkup run [NAME...]     run tests, or whole groups such as `gpu`. Without a name:
+  fettle list              all tests
+  fettle run [NAME...]     run tests, or whole groups such as `gpu`. Without a name:
                             every test that needs no person
-  checkup report            the latest results as Markdown
+  fettle report            the latest results as Markdown
 
 Options for run:
   --quiet-only              leave out sound, vibration, lights and sleep
@@ -22,7 +22,7 @@ fn main() -> ExitCode {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     let by_pkexec = std::env::var_os("PKEXEC_UID").is_some();
     if matches!(words[..], ["list"] | ["report"]) {
-        // End quietly when the reader has seen enough, as in `checkup list | head`.
+        // End quietly when the reader has seen enough, as in `fettle list | head`.
         unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
     }
     match words[..] {
@@ -38,7 +38,7 @@ fn main() -> ExitCode {
             None => usage(&format!("There is no test `{id}`")),
         },
         // Helper of the camera and video tests, which run as the user.
-        ["pipe", line] if !by_pkexec => match checkup::gst::run(line) {
+        ["pipe", line] if !by_pkexec => match fettle::gst::run(line) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("ERROR: {e}");

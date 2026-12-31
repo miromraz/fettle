@@ -38,6 +38,11 @@ pub fn list(dir: impl AsRef<Path>, prefix: &str) -> Vec<PathBuf> {
     v
 }
 
+/// Whole groups of `N`. The `as_chunks` of the standard library needs a newer Rust than Debian 13 has.
+pub fn groups<const N: usize, T>(v: &[T]) -> impl Iterator<Item = &[T; N]> {
+    v.chunks_exact(N).map(|c| c.try_into().unwrap())
+}
+
 /// Files whose path starts with `path`.
 pub fn starting_with(path: &str) -> Vec<PathBuf> {
     let (dir, prefix) = path.rsplit_once('/').unwrap_or((".", path));
