@@ -24,6 +24,29 @@ Most tests need a measured result to say "works". A few only check that Linux ha
 
 On the console the last two appear as `FAILED` and `skip`. In the report, "no result" is "Not tested", and a test you have not started is "Not run".
 
+## Install
+
+Packages for arm64 come from the [Open Build Service](https://build.opensuse.org/project/show/home:realni:fettle). The repository holds only Fettle.
+
+**Debian 13 and Mobian.** On Debian testing or unstable, write `Debian_Testing` or `Debian_Unstable` in the first line:
+
+    repo=https://download.opensuse.org/repositories/home:/realni:/fettle/Debian_13
+    sudo curl -fsSL "$repo/Release.key" -o /etc/apt/keyrings/fettle.asc
+    echo "deb [signed-by=/etc/apt/keyrings/fettle.asc] $repo/ ./" | sudo tee /etc/apt/sources.list.d/fettle.list
+    sudo apt update && sudo apt install fettle
+
+**Fedora 44.** For Fedora 45, write `Fedora_45`:
+
+    sudo dnf config-manager addrepo --from-repofile=https://download.opensuse.org/repositories/home:/realni:/fettle/Fedora_44/home:realni:fettle.repo
+    sudo dnf install fettle
+
+**openSUSE Tumbleweed:**
+
+    sudo zypper addrepo https://download.opensuse.org/repositories/home:/realni:/fettle/openSUSE_Tumbleweed/home:realni:fettle.repo
+    sudo zypper install fettle
+
+Then open Fettle from the app list. There is no package for postmarketOS yet.
+
 ## Phones
 
 | Phone | Kernel | Date | Works | Partly | Does not | No result |

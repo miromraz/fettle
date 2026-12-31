@@ -1,0 +1,13 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: fettle
+Source: https://github.com/miromraz/fettle
+
+Files: *
+Copyright: 2026-2027 miromraz
+License: GPL-3.0-or-later
+ On Debian systems the full text is in /usr/share/common-licenses/GPL-3.
+
+Files: vendor/*
+Copyright: the authors named in vendor/*/Cargo.toml
+License: MIT or Apache-2.0
+ Rust crates from crates.io. The licence of each one is in its folder.

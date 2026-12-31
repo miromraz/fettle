@@ -1,0 +1,23 @@
+Source: fettle
+Section: utils
+Priority: optional
+Maintainer: miromraz <249360021+miromraz@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), cargo (>= 1.85), rustc (>= 1.85), pkgconf, libgtk-4-dev (>= 4.16), libadwaita-1-dev (>= 1.6)
+Standards-Version: 4.7.2
+Homepage: https://github.com/miromraz/fettle
+Rules-Requires-Root: no
+
+Package: fettle
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libegl1, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good
+Recommends: pkexec, iw, iputils-ping, libcamera-tools, libvulkan1, pipewire-bin, pulseaudio-utils
+Suggests: bluez, fprintd, iio-sensor-proxy, modemmanager, network-manager
+Description: tests every part of a phone running mainline Linux
+ Fettle uses the parts of a phone for real and measures the result: it plays
+ a tone and listens for it, lights the torch and looks for it with the camera,
+ compares pictures from the video engine with the originals, and puts the
+ phone to sleep and wakes it again.
+ .
+ The package has a command line program and an app for touch screens. The parts
+ of the Pixel 4a, the Galaxy A52 4G and the Gemini PDA are known to it. On
+ other phones it tests what Linux offers.

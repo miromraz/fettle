@@ -2,6 +2,7 @@
 # Builds and tests on the build host and brings the results back.
 #   ./build.sh check     tests and lints
 #   ./build.sh phone     optimised arm64 programs into out/
+#   ./build.sh source    source package for the Open Build Service into out/source
 #   ./build.sh host      programs for the build host, to try the app without a phone
 set -eu
 cd "$(dirname "$0")"
@@ -18,5 +19,6 @@ case ${1:-check} in
   check) box check 'cargo clippy -q --all-targets -- -D warnings && cargo test --lib --bins --tests -q' ;;
   phone) box phone 'cargo build -q --release --target aarch64-unknown-linux-gnu'
          mkdir -p out && rsync -a "$host:work/fettle/target/aarch64-unknown-linux-gnu/release/fettle" "$host:work/fettle/target/aarch64-unknown-linux-gnu/release/fettle-gtk" out/ && ls -l out ;;
+  source) box source packaging/source.sh && mkdir -p out && rsync -a --delete "$host:work/fettle/target/source/" out/source/ && ls -l out/source ;;
   host)  box host 'cargo build -q' ;;
 esac
