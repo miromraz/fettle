@@ -68,7 +68,7 @@ fn block(a: &App, key: &'static (&str, &str)) -> gtk::Button {
 
 /// One entry of the legend: the cell and how many there are.
 fn legend(s: Status, word: &str) -> (gtk::Box, gtk::Label) {
-    let b = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let b = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     let c = Canvas::new(13, 13, move |c, sn, _, _| draw_cell(sn, 0.0, 0.0, 13.0, Cell::Done(s), &c.color()));
     c.set_valign(gtk::Align::Center);
     c.set_accessible_role(gtk::AccessibleRole::Presentation);
@@ -85,11 +85,12 @@ pub fn page(a: &Rc<App>) -> adw::NavigationPage {
     let top = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     top.append(&big);
     top.append(&of);
-    let marks = gtk::Box::builder().spacing(16).build();
+    // Large letters take a second line.
+    let marks = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).min_children_per_line(2).max_children_per_line(4).column_spacing(2).halign(gtk::Align::Start).build();
     let words = [(Status::Pass, "work"), (Status::Warn, "partly"), (Status::Fail, "broken"), (Status::Skip, "no result")];
     let counts: Vec<_> = words.iter().map(|(s, w)| {
         let (b, l) = legend(*s, w);
-        marks.append(&b);
+        marks.append(&gtk::FlowBoxChild::builder().child(&b).focusable(false).css_classes(["mark"]).build());
         (*s, *w, l)
     }).collect();
     let hero = gtk::Box::new(gtk::Orientation::Vertical, 6);

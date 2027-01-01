@@ -1,11 +1,12 @@
 //! Values of the running phone, twice a second, and the motion sensors as they come.
 use crate::canvas::{Canvas, Series, draw_chart};
 use adw::prelude::*;
-use fettle::ssc::Hub;
 use fettle::sys::{self, num, read};
 use gtk::glib;
 use std::cell::RefCell;
+use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
+use std::process::Stdio;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
@@ -114,28 +115,25 @@ pub fn page() -> adw::NavigationPage {
     let stop = Arc::new(AtomicBool::new(false));
     let (tx, rx) = mpsc::channel::<(String, Vec<f32>)>();
     std::thread::spawn(glib::clone!(#[strong] stop, move || {
-        let Ok(mut hub) = Hub::open() else { return };
-        let Ok(all) = hub.sensors(&["accel", "gyro", "mag", "pressure", "ambient_light"]) else { return };
-        let all: Vec<_> = all.into_iter().filter(|s| s.available).collect();
-        for s in &all {
-            let _ = hub.start(s, 25.0);
-        }
-        while !stop.load(Ordering::Relaxed) {
-            let Ok(v) = hub.poll(&all, 200) else { break };
-            for (i, m) in v {
-                if tx.send((all[i].kind.clone(), m)).is_err() {
-                    break;
-                }
+        let Ok(mut p) = sys::spawn(&[&fettle::engine(), "motion"], Stdio::null(), Stdio::piped(), Stdio::null()) else { return };
+        for line in BufReader::new(p.0.stdout.take().unwrap()).lines().map_while(Result::ok) {
+            if stop.load(Ordering::Relaxed) {
+                break;
+            }
+            if let Ok(v) = serde_json::from_str(&line) {
+                let _ = tx.send(v);
             }
         }
-        all.iter().for_each(|s| hub.stop(s));
+        // It sees the closed pipe and switches the sensors off.
+        sys::wait(1.0, || p.0.try_wait().ok().flatten());
     }));
     let sensors = move || {
         for (kind, v) in rx.try_iter() {
             let v: Vec<f64> = v.into_iter().map(f64::from).collect();
             let xyz = |c: &Card, unit: &str| {
-                if v.len() == 3 {
-                    c.push(&v, &format!("{:.1} · {:.1} · {:.1} {unit}", v[0], v[1], v[2]));
+                // The Pixel sends six numbers, the three axes first.
+                if v.len() >= 3 {
+                    c.push(&v[..3], &format!("{:.1} · {:.1} · {:.1} {unit}", v[0], v[1], v[2]));
                 }
             };
             match kind.as_str() {

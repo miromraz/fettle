@@ -232,6 +232,9 @@ fn vibration(c: &Ctx) -> R {
     if n < 20 {
         warn!("The motor took the command, but the motion sensor gave only {n} readings");
     }
+    if rest > 0.3 && on < rest * 3.0 {
+        skip!("The phone was moving too much to feel the motor. Lay it down and run this again");
+    }
     if on < rest * 3.0 || on < 0.1 {
         fail!("The motor does not move the phone: {on:.2} m/s² against {rest:.2} at rest");
     }

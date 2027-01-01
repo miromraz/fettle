@@ -18,7 +18,8 @@ const CSS: &str = "
 .hero { font-size: 46px; font-weight: 800; letter-spacing: -1.5px; }
 .block { padding: 11px 12px 12px 12px; border-radius: 12px; }
 .block label { font-weight: 600; }
-.legend { font-size: 13px; }
+.legend { font-size: 12px; }
+.mark { padding: 2px 3px 2px 0; }
 .verdict { font-size: 24px; font-weight: 700; }
 .value { font-feature-settings: 'tnum'; }
 .bar { padding: 10px 14px; }
@@ -161,12 +162,15 @@ fn actions(a: &Rc<App>) {
         a.toast("Report copied");
     });
     add("save", |a| {
-        let dir = glib::user_special_dir(glib::UserDirectory::Documents).unwrap_or(glib::home_dir());
-        let path = dir.join(format!("fettle-{}.md", fettle::sys::kernel()));
-        match std::fs::write(&path, store::report(&a.results.borrow())) {
-            Ok(()) => a.toast(&format!("Saved as {}", path.display())),
-            Err(e) => a.toast(&format!("Could not save the report: {e}")),
-        }
+        let text = store::report(&a.results.borrow());
+        let ask = gtk::FileDialog::builder().initial_name(format!("fettle-{}.md", fettle::sys::kernel())).build();
+        ask.save(Some(&a.window), gio::Cancellable::NONE, move |file| {
+            let Ok(file) = file else { return };
+            match file.replace_contents(text.as_bytes(), None, false, gio::FileCreateFlags::NONE, gio::Cancellable::NONE) {
+                Ok(_) => app().toast("Report saved"),
+                Err(e) => app().toast(&format!("Could not save the report: {e}")),
+            }
+        });
     });
     add("live", |a| a.nav.push(&live::page()));
     add("run-quiet", |a| a.run(automatic().filter(|t| t.kind == Kind::Auto).collect()));

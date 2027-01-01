@@ -233,7 +233,21 @@ impl Drop for Proc {
     }
 }
 
+/// In the sandbox of a Flatpak: the folder of this app as the phone itself sees it.
+pub fn sandbox() -> Option<&'static str> {
+    static S: LazyLock<Option<String>> = LazyLock::new(|| {
+        fs::read_to_string("/.flatpak-info").ok()?.lines().find_map(|l| l.strip_prefix("app-path=")).map(String::from)
+    });
+    S.as_deref()
+}
+
+/// Start a program of the phone, from a sandbox as well.
 pub fn spawn(argv: &[&str], stdin: Stdio, stdout: Stdio, stderr: Stdio) -> std::io::Result<Proc> {
+    let data = format!("--env=XDG_DATA_HOME={}", std::env::var("XDG_DATA_HOME").unwrap_or_default());
+    let mut argv = argv.to_vec();
+    if sandbox().is_some() {
+        argv.splice(0..0, ["flatpak-spawn", "--host", "--watch-bus", "--env=LC_ALL=C.UTF-8", &data]);
+    }
     let mut c = Command::new(argv[0]);
     // Debian leaves the system tools (iw) out of a normal user's path.
     let path = std::env::var("PATH").unwrap_or_default() + ":/usr/sbin:/sbin";
@@ -268,6 +282,9 @@ pub fn run(secs: f64, argv: &[&str]) -> Out {
     // Not for ever: a process stuck in a driver keeps its end open.
     let text = |r: std::sync::mpsc::Receiver<String>| r.recv_timeout(Duration::from_secs(2)).unwrap_or_default();
     let mut r = Out { ok: end.is_some_and(|s| s.success()), out: text(out), err: text(err) };
+    if sandbox().is_some() && r.err.contains("Failed to execute child process") {
+        return fail(format!("{} is not installed", argv[0]));
+    }
     if end.is_none() {
         r.err.push_str(&format!("\n{} did not finish within {secs} s", argv[0]));
     }

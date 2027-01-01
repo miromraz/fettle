@@ -6,6 +6,8 @@ Is your Linux phone in fine fettle? Fettle finds out what works on a phone that 
     fettle run --quiet-only       # no sound, light, vibration or sleep
     fettle report > phone.md      # the latest results as Markdown
 
+<img src="data/screenshots/home.png" width="270" alt="Start page of Fettle on a Pixel 4a: 65 of 97 tests work, 10 work partly, none is broken, 10 have no result">
+
 A Pixel 4a answers, among others:
 
     works  gpu.draw             FD618 drew 5 screens without a wrong pixel
@@ -52,9 +54,9 @@ Packages for arm64 come from the [Open Build Service](https://build.opensuse.org
 
 Close Bazaar if it is open, start it again and search for Fettle. In the terminal, `flatpak install --user fettle io.github.miromraz.Fettle` does the same. Fettle itself is not on Flathub.
 
-The Flatpak is not sandboxed. The tests need the real devices, so Fettle runs as a normal program of the phone and needs GTK 4.16 and libadwaita 1.6 there. The first test with administrator rights puts a copy of Fettle and a password rule into `/run`, so that the phone does not ask before every test. Both are gone after a restart. For the command line, write `flatpak run io.github.miromraz.Fettle` instead of `fettle`.
+The window of the Flatpak runs in the sandbox. The tests do not: they need the real devices, so they run as a normal program of the phone. The first test with administrator rights puts a copy of that program and a password rule into `/run`, so that the phone does not ask before every test. Both are gone after a restart. For the command line, write `flatpak run --command=fettle io.github.miromraz.Fettle` instead of `fettle`.
 
-On 1 January 2027, on a Pixel 4a with BengalOS 0.26.1210.2, Bazaar listed Fettle, the install from the terminal worked, the app started and five tests passed. The install button in Bazaar and the password question were not tried. Other phones with Flatpak are untested.
+On 1 January 2027, on a Pixel 4a with BengalOS 0.26.1210.2, 63 tests that need no password gave the same results from the sandboxed version 0.2.0 as from version 0.1.1, except for the compass, which read 112 instead of 90 µT. Tests with the password ran from version 0.1.1. Other phones with Flatpak are untested.
 
 Then open Fettle from the app list. There is no package for postmarketOS yet.
 
@@ -62,19 +64,22 @@ Then open Fettle from the app list. There is no package for postmarketOS yet.
 
 | Phone | Kernel | Date | Works | Partly | Does not | No result |
 |-|-|-|-|-|-|-|
+| Google Pixel 4a (sunfish) | 7.4.0-sm7150-sunfish-loom17 | 1 January 2027 | 65 | 10 | 0 | 10 |
 | Google Pixel 4a (sunfish) | 7.4.0-sm7150-sunfish-review17 | 29 December 2026 | 70 | 9 | 6 | 2 |
 | Samsung Galaxy A52 4G (a52q) | 7.4.0-sm7125-a52q-review24s | 23 December 2026 | 67 | 10 | 3 | 8 |
 | Planet Computers Gemini PDA | 7.4.0-mt6797-g26 | 23 December 2026 | 47 | 10 | 4 | 5 |
 
 What does not work there:
 
-- **Pixel 4a:** mobile network, data and text messages are untested, because no SIM card was inserted. In the run of 29 December ModemManager saw no modem, which caused five of the six failures. On 1 January 2027, on kernel loom17, the modem answered. The sixth failure was satellite reception, where Fettle had not asked for administrator rights. With that fixed, it found a position with four satellites.
+- **Pixel 4a:** mobile network, data and text messages are untested, because no SIM card was inserted. In the run of 29 December ModemManager saw no modem, which caused five of the six failures. On kernel loom17 the modem answers. The sixth failure was satellite reception, where Fettle had not asked for administrator rights. With that fixed, it found a position with four satellites once on 1 January 2027, and only heard one satellite in the full run of that day.
 
-  Partly working: the rotator turns pictures but does not shrink them, no driver acts on the power profiles, and the compass read 293 µT, where the Earth has 25 to 65. In deep sleep the memory rested, but the main supply stayed on. The kernel log held 41 errors. The fingerprint reader is there, but no finger was read. The compute and neural processors answer, but Fettle runs nothing on them. The encryption engine is not described for Linux.
+  The run on loom17 was made without a cable and with sleep switched off in the system, so charging, USB and sleep gave no result there. They worked on review17. The vibration motor was measured again after the run, because the phone had been moving.
+
+  Partly working on review17: the rotator turns pictures but does not shrink them, no driver acts on the power profiles, and the compass read 293 µT, where the Earth has 25 to 65. In deep sleep the memory rested, but the main supply stayed on. The kernel log held 41 errors. The fingerprint reader is there, but no finger was read. The compute and neural processors answer, but Fettle runs nothing on them. The encryption engine is not described for Linux.
 - **Galaxy A52:** photo compression, the rotator and scaler, and the neural processor have no driver. Satellite reception heard five satellites but found no position in 40 seconds. The clock chip does not know the date and counts from 1970. The compass read 136 µT. No SIM card was inserted.
 - **Gemini PDA:** the modem found no network and offers no storage for messages, the battery did not charge from a computer, and this kernel has no driver for the measuring inputs of the power chip (kernel g28 has one). Satellite reception has a driver, but no service that works out a position. The photo engine did not open a 12-megapixel photo. Apps get no rotation. Sound, vibration, brightness, switching the screen off and sleep were left out.
 
-The Pixel row includes the touch screen and the keys, which need a person. Not tested on any of the three: the headphone socket, NFC cards, fingerprints, a call, the proximity sensor, unplugging the cable, USB accessories, power use without a cable, and the checks by eye and ear. The keyboard and lid of the Gemini are also untested.
+The review17 row of the Pixel includes the touch screen and the keys, which need a person. Not tested on any of the three: the headphone socket, NFC cards, fingerprints, a call, the proximity sensor, unplugging the cable, USB accessories, power use without a cable, and the checks by eye and ear. The keyboard and lid of the Gemini are also untested.
 
 On other phones the app still runs. It then cannot tell a missing driver from a part that was never fitted, and says so.
 
@@ -99,7 +104,7 @@ Some things no app can check: whether calls sound right to the other side, the c
 - A broken driver can freeze the phone. After the restart, the app names the test that was running.
 - Tests put brightness, volume and clock limits back, also when you stop them.
 
-Results stay on the phone in `~/.local/share/fettle`. They are kept per kernel, so a test that worked on an earlier kernel is marked when it fails on a new one. Reports leave out network names, phone numbers, serial numbers and positions.
+Results stay on the phone in `~/.local/share/fettle`, those of the Flatpak in `~/.var/app/io.github.miromraz.Fettle/data/fettle`. They are kept per kernel, so a test that worked on an earlier kernel is marked when it fails on a new one. Reports leave out network names, phone numbers, serial numbers and positions.
 
 ## Build
 

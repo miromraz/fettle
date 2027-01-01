@@ -1,5 +1,0 @@
-#!/bin/sh
-# The tests need the real /dev and /sys, so this starts Fettle outside the sandbox.
-app=$(sed -n 's/^app-path=//p' /.flatpak-info)
-if [ $# = 0 ]; then set -- "$app/bin/fettle-gtk"; else set -- "$app/bin/fettle" "$@"; fi
-exec flatpak-spawn --host --watch-bus --env=XDG_ACTIVATION_TOKEN="${XDG_ACTIVATION_TOKEN:-}" "$@"

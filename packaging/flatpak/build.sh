@@ -11,18 +11,18 @@ b=$(mktemp -d)
 cat > "$b/metadata" <<M
 [Application]
 name=$id
-runtime=org.freedesktop.Platform/aarch64/26.08
-sdk=org.freedesktop.Sdk/aarch64/26.08
+runtime=org.gnome.Platform/aarch64/50
+sdk=org.gnome.Sdk/aarch64/50
 M
 f=$b/files
-install -D -m755 -t "$f/bin" "$programs/fettle" "$programs/fettle-gtk" packaging/flatpak/fettle-start
+install -D -m755 -t "$f/bin" "$programs/fettle" "$programs/fettle-gtk"
 install -D -m644 -t "$f/share/licenses/$id" LICENSE packaging/debian/copyright
 install -D -m644 -t "$f/share/metainfo" data/$id.metainfo.xml
 install -D -m644 -t "$f/share/icons/hicolor/scalable/apps" data/$id.svg
 install -D -m644 -t "$f/share/applications" data/$id.desktop
-sed -i 's/^Exec=.*/Exec=fettle-start/' "$f/share/applications/$id.desktop"
 appstreamcli compose --prefix=/ --origin=$id --components=$id --result-root="$f" --data-dir="$f/share/app-info/xmls" --icons-dir="$f/share/app-info/icons/flatpak" "$f"
-flatpak build-finish --command=fettle-start --talk-name=org.freedesktop.Flatpak "$b"
+flatpak build-finish --command=fettle-gtk --socket=wayland --socket=fallback-x11 --share=ipc --device=dri \
+  --filesystem=/sys/firmware:ro --talk-name=org.freedesktop.Flatpak "$b"
 rm -rf "$out" && mkdir -p "$out"
 flatpak build-export --disable-sandbox --arch=aarch64 --gpg-sign="$key" "$out/repo" "$b" stable
 flatpak build-update-repo --title=Fettle --default-branch=stable --gpg-sign="$key" "$out/repo"

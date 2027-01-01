@@ -5,9 +5,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <name>Fettle</name>
   <developer id="io.github.miromraz"><name>miromraz</name></developer>
-  <summary>Test every part of a phone running mainline Linux</summary>
+  <summary>Test every part of your phone</summary>
   <description>
-    <p>Fettle runs a real test on each part of the phone and shows what works, what works partly and what does not, with the measured values. It remembers results for each kernel, so it can tell you when an update broke something.</p>
+    <p>For phones that run mainline Linux. Fettle runs a real test on each part of the phone and shows what works, what works partly and what does not, with the measured values. It remembers results for each kernel, so it can tell you when an update broke something.</p>
     <p>The parts of the Pixel 4a, the Galaxy A52 4G and the Gemini PDA are known to it. On other phones it tests what Linux offers.</p>
   </description>
   <url type="homepage">https://github.com/miromraz/fettle</url>
@@ -16,7 +16,38 @@
   <supports><control>touch</control><control>pointing</control><control>keyboard</control></supports>
   <requires><display_length compare="ge">320</display_length></requires>
   <content_rating type="oars-1.1"/>
+  <branding>
+    <color type="primary" scheme_preference="light">#8ff0a4</color>
+    <color type="primary" scheme_preference="dark">#1b6e46</color>
+  </branding>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The whole phone at a glance, one cell for every test</caption>
+      <image>https://raw.githubusercontent.com/miromraz/fettle/v0.2.0/data/screenshots/home.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Every result says what was measured</caption>
+      <image>https://raw.githubusercontent.com/miromraz/fettle/v0.2.0/data/screenshots/processor.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Each video format is played and recorded, then compared with the original</caption>
+      <image>https://raw.githubusercontent.com/miromraz/fettle/v0.2.0/data/screenshots/video.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>One test with its readings, also from earlier kernels</caption>
+      <image>https://raw.githubusercontent.com/miromraz/fettle/v0.2.0/data/screenshots/test.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Live values of the running phone</caption>
+      <image>https://raw.githubusercontent.com/miromraz/fettle/v0.2.0/data/screenshots/live.png</image>
+    </screenshot>
+  </screenshots>
   <releases>
+    <release version="0.2.0" date="2027-01-01">
+      <description>
+        <p>As a Flatpak, the window now runs in the sandbox, and only the tests run outside it. The live values show the motion sensors of the Pixel 4a. Saving a report asks for the place. The start page fits narrow screens, and a phone in the hand no longer counts as a broken vibration motor.</p>
+      </description>
+    </release>
     <release version="0.1.1" date="2027-01-01"><description><p>Can be installed as a Flatpak.</p></description></release>
     <release version="0.1.0" date="2026-12-31"><description><p>First release.</p></description></release>
   </releases>

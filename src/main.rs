@@ -41,6 +41,21 @@ fn main() -> ExitCode {
             }
             None => usage(&format!("There is no test `{id}`")),
         },
+        // The same for the app, which cannot ask for the password itself.
+        ["ask", id] => match find(id) {
+            Some(t) => {
+                fettle::ask(t);
+                ExitCode::SUCCESS
+            }
+            None => usage(&format!("There is no test `{id}`")),
+        },
+        ["motion"] => match fettle::motion() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::FAILURE
+            }
+        },
         // Helper of the camera and video tests, which run as the user.
         ["pipe", line] if !by_pkexec => match fettle::gst::run(line) {
             Ok(()) => ExitCode::SUCCESS,

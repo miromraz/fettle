@@ -16,6 +16,7 @@ pub mod tests;
 
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Write};
+use std::os::unix::process::CommandExt;
 use std::process::Stdio;
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
@@ -327,8 +328,42 @@ pub fn keep_rights() -> std::io::Result<()> {
     put(&file, 0o644)
 }
 
+/// Run one test here, after the question for the password if it needs one.
+pub fn ask(test: &'static Test) {
+    if !test.locked() {
+        return exec(test);
+    }
+    let own = engine();
+    let same = in_flatpak(&own) && std::fs::read(KEPT).is_ok_and(|kept| std::fs::read(&own).is_ok_and(|b| b == kept));
+    // Only the window of the desktop asks. On a console, pkexec would wait for a terminal it does not own.
+    let e = std::process::Command::new("pkexec").args(["--disable-internal-agent", if same { KEPT } else { &own }, "exec", test.id]).exec();
+    eprintln!("{}", if e.kind() == std::io::ErrorKind::NotFound { "pkexec is not installed".into() } else { format!("pkexec: {e}") });
+    std::process::exit(127);
+}
+
+/// Print the motion sensors as they come, one JSON line each, until nobody reads them.
+pub fn motion() -> Result<(), String> {
+    let mut hub = ssc::Hub::open()?;
+    let all: Vec<_> = hub.sensors(&["accel", "gyro", "mag", "pressure", "ambient_light"])?.into_iter().filter(|s| s.available).collect();
+    for s in &all {
+        let _ = hub.start(s, 25.0);
+    }
+    while let Ok(v) = hub.poll(&all, 200) {
+        // The empty line finds out whether somebody still reads.
+        let text: String = v.iter().map(|(i, m)| json!([all[*i].kind, m]).to_string() + "\n").collect();
+        if writeln!(std::io::stdout(), "{text}").is_err() {
+            break;
+        }
+    }
+    all.iter().for_each(|s| hub.stop(s));
+    Ok(())
+}
+
 /// The engine binary: next to this program, or from PATH.
-pub(crate) fn engine() -> String {
+pub fn engine() -> String {
+    if let Some(app) = sys::sandbox() {
+        return format!("{app}/bin/fettle");
+    }
     std::env::current_exe()
         .ok()
         .map(|p| p.with_file_name("fettle"))
@@ -341,18 +376,13 @@ pub(crate) fn engine() -> String {
 pub fn run(test: &'static Test, cancel: &Cancel, mut on: impl FnMut(&Event)) -> Option<Outcome> {
     let mut started = Instant::now();
     let limit = Duration::from_secs((test.secs * 4 + 20) as u64);
-    let mut bin = engine();
-    let ask = test.locked();
-    if ask && in_flatpak(&bin) && std::fs::read(KEPT).is_ok_and(|kept| std::fs::read(&bin).is_ok_and(|b| b == kept)) {
-        bin = KEPT.into();
-    }
-    let mut argv = vec![bin.as_str(), "exec", test.id];
+    let bin = engine();
+    // A sandbox does not show who may use which device, so there the engine finds out.
+    let ask = sys::sandbox().is_some() || test.locked();
+    let mut argv = vec![bin.as_str(), if ask { "ask" } else { "exec" }, test.id];
     let user = sys::is_root().then(device::session).flatten();
     let env: Vec<String>;
-    if ask {
-        // Only the window of the desktop asks. On a console, pkexec would wait for a terminal it does not own.
-        argv.splice(0..0, ["pkexec", "--disable-internal-agent"]);
-    } else if let (false, true, Some(u)) = (test.root || !test.needs.is_empty(), sys::is_root(), user) {
+    if let (false, true, Some(u)) = (test.root || !test.needs.is_empty(), sys::is_root(), user) {
         // Over SSH as root: sound, cameras and the display belong to the logged-in user.
         env = u.as_user();
         argv.splice(0..0, env.iter().map(String::as_str));
@@ -362,10 +392,6 @@ pub fn run(test: &'static Test, cancel: &Cancel, mut on: impl FnMut(&Event)) -> 
     let mut done = None;
     let end = |s: &str| Some(Outcome { status: Status::Fail, summary: s.into(), kernel: vec![] });
     match sys::spawn(&argv, Stdio::piped(), Stdio::piped(), Stdio::piped()) {
-        Err(_) if ask => {
-            let summary = "Needs administrator rights, and pkexec is not installed".into();
-            done = Some(Outcome { status: Status::Skip, summary, kernel: vec![] });
-        }
         Err(e) => done = end(&format!("Could not start the test: {e}")),
         Ok(mut child) => {
             cancel.0.lock().unwrap().1 = child.0.id() as i32;
