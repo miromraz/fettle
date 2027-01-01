@@ -1,0 +1,7 @@
+[Flatpak Repo]
+Title=Fettle
+Comment=Tests every part of a phone running mainline Linux
+Homepage=https://github.com/miromraz/fettle
+Url=https://miromraz.github.io/fettle/repo/
+DefaultBranch=stable
+GPGKey=mDMEazciGxYJKwYBBAHaRw8BAQdAc0OpotTctoZVRXzlAxqyV3oGjw2O8khdQamalo+gQqe0FUZldHRsZSBGbGF0cGFrIHNvdXJjZYiQBBMWCgA4FiEEZ2mOiWIIRE37FMPZqTqqoWjwDJEFAms3IhsCGwMFCwkIBwIGFQoJCAsCBBYCAwECHgECF4AACgkQqTqqoWjwDJERpQD+LCn/EwbPMGJKDEyCRAE1DmBX4RRIfO+xwZ2Erb2wjr8A/3nSk0jE8VHibi4QqzOQnjKbti+qGsLGYQ8PiYhsb5IH
