@@ -295,6 +295,38 @@ impl Cancel {
     }
 }
 
+/// A Flatpak cannot bring a password rule, so every test would ask again. The first test that runs as root
+/// leaves this program and its rule here until the next start of the phone. The installed program would not
+/// do: the user may write to it, and could swap it while the password is remembered.
+const KEPT: &str = "/run/fettle/fettle";
+
+fn in_flatpak(engine: &str) -> bool {
+    engine.contains("/app/io.github.miromraz.Fettle/")
+}
+
+/// Called with administrator rights.
+pub fn keep_rights() -> std::io::Result<()> {
+    use std::{fs, os::unix::fs::PermissionsExt};
+    if !in_flatpak(&engine()) {
+        return Ok(());
+    }
+    let rules = "/run/polkit-1/actions";
+    let rule = include_str!("../data/io.github.miromraz.Fettle.policy.in").replace("@BINDIR@", "/run/fettle");
+    let put = |path: &str, mode| {
+        fs::set_permissions(format!("{path}.new"), fs::Permissions::from_mode(mode))?;
+        fs::rename(format!("{path}.new"), path)
+    };
+    for dir in ["/run/fettle", "/run/polkit-1", rules] {
+        fs::create_dir_all(dir)?;
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o755))?;
+    }
+    fs::copy("/proc/self/exe", format!("{KEPT}.new"))?;
+    put(KEPT, 0o755)?;
+    let file = format!("{rules}/io.github.miromraz.Fettle.policy");
+    fs::write(format!("{file}.new"), rule)?;
+    put(&file, 0o644)
+}
+
 /// The engine binary: next to this program, or from PATH.
 pub(crate) fn engine() -> String {
     std::env::current_exe()
@@ -309,11 +341,14 @@ pub(crate) fn engine() -> String {
 pub fn run(test: &'static Test, cancel: &Cancel, mut on: impl FnMut(&Event)) -> Option<Outcome> {
     let mut started = Instant::now();
     let limit = Duration::from_secs((test.secs * 4 + 20) as u64);
-    let bin = engine();
+    let mut bin = engine();
+    let ask = test.locked();
+    if ask && in_flatpak(&bin) && std::fs::read(KEPT).is_ok_and(|kept| std::fs::read(&bin).is_ok_and(|b| b == kept)) {
+        bin = KEPT.into();
+    }
     let mut argv = vec![bin.as_str(), "exec", test.id];
     let user = sys::is_root().then(device::session).flatten();
     let env: Vec<String>;
-    let ask = test.locked();
     if ask {
         // Only the window of the desktop asks. On a console, pkexec would wait for a terminal it does not own.
         argv.splice(0..0, ["pkexec", "--disable-internal-agent"]);

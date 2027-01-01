@@ -32,6 +32,10 @@ fn main() -> ExitCode {
             // The password was given for the tests that need it, not for anything else.
             Some(t) if by_pkexec && !t.root && t.needs.is_empty() => usage(&format!("`{id}` does not need administrator rights")),
             Some(t) => {
+                if by_pkexec {
+                    // Without it the next test asks for the password again, nothing worse.
+                    let _ = fettle::keep_rights();
+                }
                 exec(t);
                 ExitCode::SUCCESS
             }

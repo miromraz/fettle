@@ -45,6 +45,17 @@ Packages for arm64 come from the [Open Build Service](https://build.opensuse.org
     sudo zypper addrepo https://download.opensuse.org/repositories/home:/realni:/fettle/openSUSE_Tumbleweed/home:realni:fettle.repo
     sudo zypper install fettle
 
+**BengalOS.** Its system folder is read-only, so the packages above do not install there. Fettle comes as a Flatpak instead, and shows up in Bazaar. Open a terminal and add its source, once. The first line is for the runtime, which comes from Flathub:
+
+    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    flatpak remote-add --user --if-not-exists fettle https://miromraz.github.io/fettle/fettle.flatpakrepo
+
+Close Bazaar if it is open, start it again and search for Fettle. In the terminal, `flatpak install --user fettle io.github.miromraz.Fettle` does the same. Fettle itself is not on Flathub.
+
+The Flatpak is not sandboxed. The tests need the real devices, so Fettle runs as a normal program of the phone and needs GTK 4.16 and libadwaita 1.6 there. The first test with administrator rights puts a copy of Fettle and a password rule into `/run`, so that the phone does not ask before every test. Both are gone after a restart. For the command line, write `flatpak run io.github.miromraz.Fettle` instead of `fettle`.
+
+On 1 January 2027, on a Pixel 4a with BengalOS 0.26.1210.2, Bazaar listed Fettle, the install from the terminal worked, the app started and five tests passed. The install button in Bazaar and the password question were not tried. Other phones with Flatpak are untested.
+
 Then open Fettle from the app list. There is no package for postmarketOS yet.
 
 ## Phones
@@ -98,6 +109,8 @@ Results stay on the phone in `~/.local/share/fettle`. They are kept per kernel, 
     ssh "$FETTLE_BUILD_HOST" docker build -t fettle-build - < tools/Dockerfile
 
 `./build.sh phone` then puts arm64 programs into `out/`. Copy the whole source folder to the phone and run `sudo ./install.sh` there. `sudo ./install.sh --remove` takes Fettle off again.
+
+After `./build.sh phone`, `./build.sh flatpak` packs the programs into a signed Flatpak source in `out/pages/`. It needs a GnuPG folder with a signing key without a password in `~/.config/fettle-flatpak` on the build machine. To publish your own copy, change `url` in `packaging/flatpak/build.sh`.
 
 The programs need GTK 4.16 and libadwaita 1.6 or newer, and Rust 1.85 to build. Some tests use the GStreamer library with its base and good plugins, `cam` (libcamera-tools), `pactl`, `pw-cat`, `iw`, `mmcli`, `nmcli`, `bluetoothctl` or `fprintd-verify`. If one is missing, the test says which.
 
