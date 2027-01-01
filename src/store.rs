@@ -169,7 +169,7 @@ pub fn report(r: &Results) -> String {
 }
 
 pub fn os() -> String {
-    let t = sys::read("/etc/os-release").unwrap_or_default();
+    let t = sys::read("/run/host/os-release").or_else(|| sys::read("/etc/os-release")).unwrap_or_default();
     let get = |k: &str| t.lines().find_map(|l| l.strip_prefix(k)).map(|v| v.trim_matches('"').to_string());
     let name = get("PRETTY_NAME=").unwrap_or("Linux".into());
     get("IMAGE_VERSION=").map(|v| format!("{name} {v}")).unwrap_or(name)

@@ -1,5 +1,5 @@
 Name:           fettle
-Version:        0.2.0
+Version:        0.2.1
 Release:        1%{?dist}
 Summary:        Tests every part of a phone running mainline Linux
 License:        GPL-3.0-or-later AND MIT AND (MIT OR Apache-2.0)

@@ -43,6 +43,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.2.1" date="2027-01-01">
+      <description>
+        <p>Reports from the Flatpak name the system of the phone instead of the runtime.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2027-01-01">
       <description>
         <p>As a Flatpak, the window now runs in the sandbox, and only the tests run outside it. The live values show the motion sensors of the Pixel 4a. Saving a report asks for the place. The start page fits narrow screens, and a phone in the hand no longer counts as a broken vibration motor.</p>
